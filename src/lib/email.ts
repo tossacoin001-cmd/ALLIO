@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer'
+import { mailFrom } from './brand'
 
 // Plain SMTP so the sender is swappable without code changes: a Gmail app
 // password works today, Resend/Zoho SMTP once the brand domain exists.
@@ -15,7 +16,7 @@ const transporter = smtpConfigured
     })
   : null
 
-const FROM = process.env.EMAIL_FROM ?? `ALLIO <${process.env.SMTP_USER ?? 'no-reply@localhost'}>`
+const FROM = mailFrom(process.env.EMAIL_FROM, process.env.SMTP_USER)
 
 export const emailConfigured = smtpConfigured
 

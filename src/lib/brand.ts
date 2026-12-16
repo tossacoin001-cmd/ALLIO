@@ -60,3 +60,11 @@ export function oldHostRedirect(host: string | null, appUrl: string, pathAndQuer
   if (NEVER_FORWARD.some((p) => path === p || path.startsWith(`${p}?`) || path.startsWith(`${p}/`))) return null
   return `${target.origin}${path}`
 }
+
+// ---- Who emails come from ----------------------------------------------------
+// The name is always the brand's. EMAIL_FROM only chooses the address, so an
+// old name left in a host's settings can't reach anyone's inbox.
+export function mailFrom(envFrom: string | undefined, smtpUser: string | undefined): string {
+  const address = /[^<>"'\s]+@[^<>"'\s]+/.exec(envFrom ?? '')?.[0] ?? smtpUser ?? 'no-reply@localhost'
+  return `${BRAND.name} <${address}>`
+}
