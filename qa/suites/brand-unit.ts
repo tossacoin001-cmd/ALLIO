@@ -149,6 +149,24 @@ if (brand) {
   check('a trailing slash on the site address does not double up', r('luxcatalog.vercel.app', 'https://allioprivate.com/', '/terms') === 'https://allioprivate.com/terms')
 }
 
+console.log('The sender name on every email (T-030)')
+type Mail = { mailFrom: (envFrom: string | undefined, smtpUser: string | undefined) => string }
+const mail = (await load<Mail>('../../src/lib/brand'))?.mailFrom
+check('mailFrom exists', typeof mail === 'function')
+if (mail) {
+  const want = 'ALLIO <hello@example.com>'
+  check('a setting still saying Lux Catalog sends as ALLIO, same address', mail('Lux Catalog <hello@example.com>', 'u@x.com') === want, mail('Lux Catalog <hello@example.com>', 'u@x.com'))
+  check('a quoted old name is replaced too', mail('"Lux Catalog" <hello@example.com>', 'u@x.com') === want)
+  check('a bare address gets the name', mail('hello@example.com', 'u@x.com') === want)
+  check('surrounding quotes and spaces from a dashboard paste are dropped', mail(' "Lux Catalog <hello@example.com>" ', 'u@x.com') === want, mail(' "Lux Catalog <hello@example.com>" ', 'u@x.com'))
+  check('no setting: the SMTP user is the address', mail(undefined, 'u@x.com') === 'ALLIO <u@x.com>')
+  check('an empty or unusable setting falls back the same way', mail('', 'u@x.com') === 'ALLIO <u@x.com>' && mail('Lux Catalog', 'u@x.com') === 'ALLIO <u@x.com>')
+  check('nothing set at all', mail(undefined, undefined) === 'ALLIO <no-reply@localhost>')
+}
+const mailer = read('src/lib/email.ts')
+check('the mailer builds its sender with mailFrom, never from the setting as written', /const FROM = mailFrom\(process\.env\.EMAIL_FROM, process\.env\.SMTP_USER\)/.test(mailer))
+check('the example settings carry the new name', !/Lux Catalog/.test(read('.env.example')))
+
 console.log(`${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)
 }
