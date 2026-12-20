@@ -40,7 +40,7 @@ export default function AboutPage() {
             We curate access to prime property across Ikoyi, Victoria Island, Lekki, Banana Island, Ikeja GRA,
             and beyond, alongside exotic cars, yachts, and one-of-a-kind decor. Every enquiry is handled by a
             specialist, with complete discretion, whether you&rsquo;re buying, leasing, booking a shortlet, or
-            arranging chauffeur-driven transport and executive protection through our vetted partners.
+            arranging chauffeur-driven transport and executive protection through our partners.
           </p>
         </div>
 

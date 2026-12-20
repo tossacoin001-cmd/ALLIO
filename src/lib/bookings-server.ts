@@ -214,14 +214,14 @@ async function emailConfirmed(bookingId: string) {
     blocks: [
       ...summary(b, true),
       ...(b.unit === 'night' && b.listing.bookingSettings?.requireGuestId
-        ? [{ type: 'paragraph' as const, text: 'Before you arrive, please add a photo of your ID on your booking page (passport, driver’s licence or national ID). It is stored privately and only your host and our bookings team can see it.' }]
+        ? [{ type: 'paragraph' as const, text: 'Before you arrive, please add a photo of your ID on your booking page (passport, driver’s licence or national ID). It is stored privately and only you and our bookings team can see it.' }]
         : []),
       { type: 'paragraph', text: `${policyText(b).label} cancellation: ${policyText(b).summary}` },
       { type: 'cta', label: 'View your booking', url: `${getAppUrl()}/bookings/${b.reference}` },
       // Stays: offer Private Services (chef, massage, barber...) at the stay.
       ...(b.unit === 'night'
         ? [
-            { type: 'paragraph' as const, text: 'Make your stay effortless: a private chef for your first night, a massage after the flight, a barber or makeup artist before you go out. Vetted professionals come to you.' },
+            { type: 'paragraph' as const, text: 'Make your stay effortless: a private chef for your first night, a massage after the flight, a barber or makeup artist before you go out. Professionals reviewed by ALLIO come to you.' },
             { type: 'cta' as const, label: 'Explore Private Services', url: `${getAppUrl()}/catalog/private-services` },
           ]
         : []),

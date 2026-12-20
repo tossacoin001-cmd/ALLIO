@@ -51,7 +51,7 @@ export function trimDescription(text: string | null | undefined, max = 155): str
 
 export const homeTitle = () => `${SITE.name} | Luxury Homes, Shortlets, Supercars & Yachts in ${SITE.city}`
 export const homeDescription = () =>
-  `Luxury homes, shortlets, supercars, yachts and vetted services in ${SITE.city} and across ${SITE.country}. See real prices, check dates, then book or enquire.`
+  `Luxury homes, shortlets, supercars, yachts and private services in ${SITE.city} and across ${SITE.country}. See real prices, check dates, then book or enquire.`
 
 const CATEGORY_TITLE: Record<string, string> = {
   real_estate: 'Luxury Homes for Sale and Rent in Lagos',
@@ -65,15 +65,15 @@ const CATEGORY_TITLE: Record<string, string> = {
   private_services: 'Private Chefs, Massage and Grooming at Home in Lagos',
 }
 const CATEGORY_DESCRIPTION: Record<string, string> = {
-  real_estate: 'Browse vetted luxury homes in Lagos and across Nigeria: houses and apartments to buy, rent or lease, with real prices and photographs.',
-  shortlet: 'Luxury shortlets in Lagos, booked by the night. See real nightly rates, check your dates and reserve a vetted apartment or villa.',
+  real_estate: 'Browse luxury homes in Lagos and across Nigeria: houses and apartments to buy, rent or lease, with real prices and photographs.',
+  shortlet: 'Luxury shortlets in Lagos, booked by the night. See real nightly rates, check your dates and reserve an apartment or villa.',
   supercar: 'Supercars for sale and for hire in Lagos, from rare collectibles to chauffeur-driven rentals, with prices and dates you can check.',
   yacht: 'Yachts for sale, boat cruises and charters, and stays aboard in Lagos. See rates, check dates and enquire with ALLIO.',
   decor: 'Statement furniture, lighting and decor pieces for high-end homes in Nigeria, with prices and photographs of every piece.',
   commercial: 'Offices, towers and commercial space in Lagos and Abuja to buy or lease, with real prices and photographs.',
   lifestyle: 'Private jets and luxury experiences arranged from Lagos. Tell us what you have in mind and a specialist will arrange it.',
-  executive_services: 'Chauffeur-driven cars and close protection in Lagos, booked by the day from vetted drivers and security teams.',
-  private_services: 'Vetted chefs, massage therapists, barbers, stylists and more who come to your home or stay in Lagos. Book a session online.',
+  executive_services: 'Chauffeur-driven cars and close protection in Lagos, booked by the day from professional drivers and security teams.',
+  private_services: 'Chefs, massage therapists, barbers, stylists and more who come to your home or stay in Lagos. Book a session online.',
 }
 export const categoryTitle = (category: string) => CATEGORY_TITLE[category] ?? `Luxury Assets in ${SITE.city}`
 export const categoryDescription = (category: string) =>

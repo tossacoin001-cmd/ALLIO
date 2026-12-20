@@ -9,6 +9,7 @@ import { prisma } from '@/lib/prisma'
 import { naira, unitLabel, POLICY_TEXT } from '@/lib/booking'
 import { applyPayment } from '@/lib/bookings-server'
 import { paystackConfigured, verifyTransaction } from '@/lib/paystack'
+import { professionalClaim } from '@/lib/trust'
 import { categoryHrefs } from '@/lib/utils'
 import { guestCancellationQuote } from '@/lib/refunds-server'
 import CancelBooking from '@/components/booking/CancelBooking'
@@ -55,13 +56,13 @@ export default async function BookingPage({ params }: { params: Promise<{ refere
   const isSession = b.unit === 'session'
   const night = b.unit === 'night'
   const policy = (isSession ? SESSION_POLICY_TEXT : POLICY_TEXT)[b.cancellationPolicy]
-  // Who's coming: the vetted professional behind a Private Services booking.
+  // Who's coming: the professional behind a Private Services booking.
   const pro =
     isSession && b.listing.ownerId
       ? await Promise.all([
           prisma.partnerProfile.findUnique({ where: { userId: b.listing.ownerId }, select: { brandName: true, logo: true } }),
-          prisma.partnerApplication.findUnique({ where: { userId: b.listing.ownerId }, select: { contactName: true } }),
-        ]).then(([profile, app]) => (profile ? { name: profile.brandName, logo: profile.logo, contact: app?.contactName ?? null } : null))
+          prisma.partnerApplication.findUnique({ where: { userId: b.listing.ownerId }, select: { contactName: true, status: true, documents: { select: { kind: true } } } }),
+        ]).then(([profile, app]) => (profile ? { name: profile.brandName, logo: profile.logo, contact: app?.contactName ?? null, claim: professionalClaim({ applicationApproved: app?.status === 'approved', documentsOnFile: app?.documents.map((d) => d.kind) ?? [] }) } : null))
       : null
   const s = b.listing.bookingSettings
   const lastDay = night ? b.endDate : new Date(b.endDate.getTime() - 86_400_000)
@@ -181,9 +182,11 @@ export default async function BookingPage({ params }: { params: Promise<{ refere
                   {pro.contact}
                 </p>
               )}
-              <p className="mt-2 flex items-center gap-1.5 text-xs" style={{ color: '#5e584c', fontFamily: 'var(--font-inter)' }}>
-                <ShieldCheck size={14} style={{ color: '#2f6b45' }} /> Vetted by ALLIO: identity and police character checked.
-              </p>
+              {pro.claim && (
+                <p className="mt-2 flex items-center gap-1.5 text-xs" style={{ color: '#5e584c', fontFamily: 'var(--font-inter)' }}>
+                  <ShieldCheck size={14} style={{ color: '#2f6b45' }} /> {pro.claim}
+                </p>
+              )}
             </div>
           </section>
         )}
@@ -199,7 +202,7 @@ export default async function BookingPage({ params }: { params: Promise<{ refere
                 Make your stay effortless
               </h2>
               <p className="text-sm mt-1 leading-relaxed" style={{ color: '#3a362d', fontFamily: 'var(--font-inter)' }}>
-                A private chef for your first night, a massage after the flight, a barber before the party. Vetted professionals come to you.
+                A private chef for your first night, a massage after the flight, a barber before the party. Professionals reviewed by ALLIO come to you.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2">

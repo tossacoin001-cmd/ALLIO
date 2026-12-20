@@ -170,7 +170,9 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
                     </p>
                     {['confirmed', 'completed'].includes(b.status) && b.unit === 'night' && b.listing.bookingSettings?.requireGuestId && (
                       <p className="text-xs mt-1" style={{ fontFamily: 'var(--font-inter)' }}>
-                        {b.guestIdUploadedAt ? (
+                        {b.guestIdUploadedAt && isPartner ? (
+                          <span style={{ color: '#3a362d' }}>Guest ID received</span>
+                        ) : b.guestIdUploadedAt ? (
                           <a href={`/api/bookings/${b.reference}/guest-id`} target="_blank" rel="noopener" className="underline underline-offset-2" style={{ color: '#7a5c24' }}>
                             View guest ID
                           </a>

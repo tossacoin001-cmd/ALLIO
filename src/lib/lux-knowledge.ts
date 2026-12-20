@@ -11,9 +11,9 @@ export const KNOWLEDGE = {
   cancel:
     'Each listing shows its own cancellation terms on its booking page before you pay. I can’t change them and I won’t guess them. If you need to cancel or change a booking, I can pass you to the team.',
   partner:
-    'Owners, operators and brands can apply to list with us on the partner page (/partners). Choose your kind of business and you will see exactly what is needed. Every partner is verified before anything goes live.',
+    'Owners, operators and brands can apply to list with us on the partner page (/partners). Choose your kind of business and you will see exactly what is needed. Every partner’s application is reviewed before anything goes live.',
   safety:
-    'Every partner is verified before they can list, payments go through Paystack, and personal documents are kept private. For anything sensitive I can pass you to a specialist.',
+    'Every partner’s application is reviewed before they can list, payments go through Paystack, and personal documents are kept private. For anything sensitive I can pass you to a specialist.',
   refuse: 'I can only help with finding and booking things on ALLIO. What are you looking for?',
   fallback:
     'I’m not sure I caught that. I can find a home, a stay, a car, a yacht or a private service, check your dates, or pass you to a person. What would you like?',

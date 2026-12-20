@@ -18,7 +18,7 @@ export type Subcategory = {
 
 export type ServiceGroupKey = 'dining' | 'wellness' | 'grooming' | 'hosting'
 
-// Private Services: vetted professionals who come to the customer, booked
+// Private Services: professionals who come to the customer, booked
 // by session. Standalone (not a shortlet add-on); approved 2026-10-10.
 export const SERVICE_GROUPS: { key: ServiceGroupKey; label: string; tagline: string }[] = [
   { key: 'dining', label: 'Private Dining', tagline: 'A restaurant-grade evening without leaving home.' },
@@ -70,7 +70,7 @@ export const SUBCATEGORIES: Record<string, Subcategory[]> = {
     { key: 'hair_stylist', label: 'Hair Stylist', mode: 'booking', unit: 'session', group: 'grooming', blurb: 'Silk press, braids, wig installs and styling for the day or the event.' },
     { key: 'makeup_artist', label: 'Makeup Artist', mode: 'booking', unit: 'session', group: 'grooming', blurb: 'Soft glam to full bridal, applied where you are getting ready.' },
     { key: 'nail_technician', label: 'Nail Technician', mode: 'booking', unit: 'session', group: 'grooming', blurb: 'Manicures, pedicures and nail art with sanitised kit, at home.' },
-    { key: 'housekeeping', label: 'Private Housekeeping', mode: 'booking', unit: 'session', group: 'hosting', blurb: 'Discreet deep cleans, turndown and the morning-after reset, by vetted teams.' },
+    { key: 'housekeeping', label: 'Private Housekeeping', mode: 'booking', unit: 'session', group: 'hosting', blurb: 'Discreet deep cleans, turndown and the morning-after reset, by professional teams.' },
     { key: 'photographer', label: 'Photographer & Content', mode: 'booking', unit: 'session', group: 'hosting', blurb: 'Birthday shoots, portraits and content for your stay, edited and delivered fast.' },
   ],
   commercial: [

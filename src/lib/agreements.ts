@@ -441,7 +441,7 @@ const AGENT: AgreementTemplate = {
 const SERVICES: AgreementTemplate = {
   key: 'schedule_services',
   title: 'Schedule H: Private Services',
-  version: '2.0',
+  version: '2.1',
   reviewed: false,
   appliesTo: ['service_professional'],
   summary: 'Extra terms for professionals who serve clients in their homes and stays.',
@@ -449,8 +449,8 @@ const SERVICES: AgreementTemplate = {
     {
       heading: 'Who attends',
       paragraphs: [
-        'Only you, or a team member who has been vetted and approved by ALLIO (identity, police character certificate and, where your trade has one, a recognised certificate), attends a booking. The client is shown the name and photo of the person coming.',
-        'You may not send a substitute who has not been vetted and approved by us in advance. If you cannot attend, tell us at once so we can inform the client.',
+        'Only you, or a team member who has been approved by ALLIO, attends a booking. Each person gives a government ID, a police character certificate if ALLIO asks for one and, where your trade has one, a recognised certificate. The client is shown the name and photo of the person coming.',
+        'You may not send a substitute who has not been approved by us in advance. If you cannot attend, tell us at once so we can inform the client.',
       ],
     },
     {

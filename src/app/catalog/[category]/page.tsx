@@ -78,7 +78,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
           </h1>
           <p className="mt-2 text-sm max-w-2xl" style={{ color: '#5e584c', fontFamily: 'var(--font-inter)' }}>
             {isServices
-              ? 'Vetted chefs, therapists, stylists and more, who come to your home or your stay. Every professional is identity- and police-checked.'
+              ? 'Chefs, therapists, stylists and more, who come to your home or your stay. Every professional’s application is reviewed by ALLIO.'
               : `${plainListings.length} asset${plainListings.length !== 1 ? 's' : ''} available`}
           </p>
         </div>
