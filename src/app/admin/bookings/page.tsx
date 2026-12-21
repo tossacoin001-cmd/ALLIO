@@ -7,6 +7,7 @@ import AdminNavbar from '@/components/AdminNavbar'
 import BookingActions from '@/components/booking/BookingActions'
 import ConcernResolve from '@/components/booking/ConcernResolve'
 import NameProfessional from '@/components/booking/NameProfessional'
+import ArrivalControls from '@/components/booking/ArrivalControls'
 import { concernKind } from '@/lib/aftercare'
 import { claimWindowOpen } from '@/lib/refunds-server'
 import { requireStaff } from '@/lib/admin-auth'
@@ -30,6 +31,8 @@ const STATUS: Record<string, { text: string; color: string }> = {
 // Is a hold (e.g. a request waiting for the partner) still running?
 const stillHeld = (until: Date | null) => !!until && until.getTime() > Date.now()
 const hasEnded = (end: Date) => end.getTime() <= Date.now()
+// The arrival buttons stay for two hours after the end, so a check-out is never lost.
+const arrivalOpen = (end: Date) => end.getTime() + 2 * 3_600_000 > Date.now()
 const VIEWS = { upcoming: 'Upcoming', past: 'Past', attention: 'Needs attention', all: 'All' } as const
 
 export default async function AdminBookingsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
@@ -167,6 +170,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
                         {b.guests ? ` · ${b.guests} guest${b.guests === 1 ? '' : 's'}` : ''}
                       </p>
                     )}
+                    {isPartner && b.unit === 'session' && b.status === 'confirmed' && arrivalOpen(b.endDate) && <ArrivalControls bookingId={b.id} />}
                     {b.unit === 'session' && ['requested', 'pending_payment', 'confirmed'].includes(b.status) && !hasEnded(b.endDate) &&
                       (isPartner ? (
                         <NameProfessional bookingId={b.id} professionals={myPeople} />

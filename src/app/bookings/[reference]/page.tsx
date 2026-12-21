@@ -17,6 +17,8 @@ import PayNow from '@/components/booking/PayNow'
 import GuestIdUpload from '@/components/booking/GuestIdUpload'
 import ReportConcern from '@/components/booking/ReportConcern'
 import WhoIsComing from '@/components/booking/WhoIsComing'
+import ArrivalPass from '@/components/booking/ArrivalPass'
+import { customerArrival } from '@/lib/arrival-server'
 import { SERVICE_GROUPS } from '@/lib/taxonomy'
 import { durationLabel, sessionLabel, SESSION_POLICY_TEXT } from '@/lib/sessions'
 
@@ -236,6 +238,10 @@ export default async function BookingPage({ params }: { params: Promise<{ refere
               </div>
             ))}
           </section>
+        )}
+
+        {isSession && b.userId === session.user.id && b.status === 'confirmed' && (
+          <ArrivalPass reference={b.reference} initial={JSON.parse(JSON.stringify(await customerArrival(session.user.id, b.reference, new Date(), false)))} />
         )}
 
         {isSession && b.userId === session.user.id && ['requested', 'pending_payment', 'confirmed'].includes(b.status) && (

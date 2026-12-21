@@ -20,7 +20,7 @@ import { getAppUrl } from '@/lib/utils'
 
 export class AssignmentError extends ProfessionalError {}
 
-const proFields = {
+export const proFields = {
   id: true,
   name: true,
   services: true,
@@ -71,8 +71,10 @@ export async function proposeAssignment(partnerId: string, bookingId: string, pr
     if (!pro || pro.partnerUserId !== partnerId) throw new AssignmentError('Professional not found', 404)
     await lockProfessional(tx, pro.id)
 
-    const active = await tx.bookingAssignment.findMany({ where: { bookingId, status: { in: ['proposed', 'confirmed'] } } })
-    const current = active.find((a) => a.status === 'confirmed') ?? null
+    const active = await tx.bookingAssignment.findMany({ where: { bookingId, status: { in: ['proposed', 'confirmed', 'en_route', 'arrived', 'started'] } } })
+    const current = active.find((a) => a.status !== 'proposed') ?? null
+    // Once the person is on the way, ALLIO has to step in (the pass is theirs).
+    if (current && current.status !== 'confirmed') throw new AssignmentError('The professional is already on the way, so the booking can no longer be changed here. Please contact ALLIO.', 409, { code: 'already_under_way' })
     if (active.some((a) => a.status === 'proposed')) throw new AssignmentError('A change is already waiting for the customer. Withdraw it first.', 409)
     if (current?.professionalId === pro.id) throw new AssignmentError('This person is already named on the booking.', 409)
 
@@ -127,6 +129,8 @@ export async function decideAssignment(customerId: string, reference: string, de
     if (!canTransitionAssignment('proposed', 'confirmed', 'customer')) throw new AssignmentError('Not allowed', 403)
     const now = new Date()
     await tx.bookingAssignment.updateMany({ where: { bookingId: booking.id, status: 'confirmed' }, data: { status: 'replaced', decidedAt: now } })
+    // The old person's arrival code stops working; the new person gets their own.
+    await tx.arrivalPass.updateMany({ where: { bookingId: booking.id, status: { in: ['waiting', 'locked'] } }, data: { status: 'void' } })
     await tx.bookingAssignment.update({ where: { id: pending.id }, data: { status: 'confirmed', decidedById: customerId, decidedAt: now, reason: reason || null } })
     return { booking, pending, decision }
   })
@@ -138,9 +142,9 @@ export async function decideAssignment(customerId: string, reference: string, de
 // What each side is shown
 // ---------------------------------------------------------------------------
 
-type ProRow = { id: string; name: string; services: string[]; status: string; documents: { kind: string; status: string; issuedAt: Date | null; expiresAt: Date | null; createdAt: Date }[] }
+export type ProRow = { id: string; name: string; services: string[]; status: string; documents: { kind: string; status: string; issuedAt: Date | null; expiresAt: Date | null; createdAt: Date }[] }
 
-async function present(pro: ProRow, ownerId: string | null, service: string | null, now: Date) {
+export async function present(pro: ProRow, ownerId: string | null, service: string | null, now: Date) {
   const registered = ownerId ? await businessRegistrationChecked(ownerId) : false
   const checks = badgeChecks(pro as ProfessionalFacts, { businessRegistrationChecked: registered }, now) ?? []
   return customerView(pro, checks, { hasPhoto: pro.documents.some((d) => d.kind === 'photo'), service })
@@ -152,15 +156,15 @@ async function present(pro: ProRow, ownerId: string | null, service: string | nu
 export async function assignmentState(bookingId: string, now = new Date()) {
   const booking = await prisma.booking.findUniqueOrThrow({ where: { id: bookingId }, select: { listing: { select: { ownerId: true, subcategory: true } } } })
   const rows = await prisma.bookingAssignment.findMany({
-    where: { bookingId, status: { in: ['proposed', 'confirmed'] } },
+    where: { bookingId, status: { in: ['proposed', 'confirmed', 'en_route', 'arrived', 'started'] } },
     include: { professional: { select: proFields } },
     orderBy: { createdAt: 'desc' },
   })
-  const cur = rows.find((r) => r.status === 'confirmed') ?? null
+  const cur = rows.find((r) => r.status !== 'proposed') ?? null
   const pend = rows.find((r) => r.status === 'proposed') ?? null
   const ownerId = booking.listing.ownerId, service = booking.listing.subcategory
   return {
-    current: cur ? { ...(await present(cur.professional as ProRow, ownerId, service, now)), assignmentId: cur.id } : null,
+    current: cur ? { ...(await present(cur.professional as ProRow, ownerId, service, now)), assignmentId: cur.id, status: cur.status } : null,
     pending: pend ? { ...(await present(pend.professional as ProRow, ownerId, service, now)), assignmentId: pend.id } : null,
     replacementNeeded: replacementNeeded(cur ? { professional: cur.professional as unknown as ProfessionalFacts } : null, now),
   }

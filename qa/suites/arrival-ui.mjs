@@ -79,7 +79,7 @@ const makePro = async (name, verify = true) => {
   if (verify) await reviewer.req(`/api/admin/professionals/${id}/review`, { method: 'POST', body: { action: 'verify' } })
   return id
 }
-const AMAKA = await makePro('Amaka Okoro'), BOLA = await makePro('Bola Adeyemi'), TUNDE = await makePro('Tunde Fashola'), WAITING = await makePro('Wale Waiting', false)
+const AMAKA = await makePro('Amaka Okoro'), BOLA = await makePro('Bola Adeyemi'), TUNDE = await makePro('Tunde Fashola'), ERIN = await makePro('Erin Eze'), FOLA = await makePro('Fola Bankole'), WAITING = await makePro('Wale Waiting', false)
 const booking = async () => {
   const start = new Date(Date.now() + (72 + 6 * seq) * HOUR), end = new Date(start.getTime() + 2 * HOUR), ref = `UI${stamp}${seq++}`.slice(0, 20)
   const r = await q(`insert into "Booking" (id,reference,"listingId","userId","guestName","guestEmail","startDate","endDate",unit,units,rate,base,"cleaningFee",total,"cautionDeposit","amountDue","cancellationPolicy",status,"paidAt","packageName",address,"updatedAt") values (gen_random_uuid(),$1,$2,$3,'Cora Asg',$4,$5::timestamptz,$6::timestamptz,'session',1,45000,45000,0,45000,0,45000,'flexible','confirmed',now(),'Classic cut','12 Made-up Close, Ikoyi',now()) returning id`, [ref, listingId, customer.id, `cora.asg${stamp}@test.local`, start.toISOString(), end.toISOString()])
@@ -139,7 +139,7 @@ for (const [label, w] of [['phone', 390], ['desktop', 1280]]) {
   check(`${label}: the person comes before the code`, await inOrder('[data-arrival-person]', '[data-show-code]'))
   check(`${label}: the code is hidden until asked for`, await ev(`!document.querySelector('[data-arrival-code]') && !/\\b\\d{6}\\b/.test(document.querySelector('[data-arrival]').innerText)`))
   check(`${label}: it tells them to check the person first`, await ev(`/only when you have checked/i.test(document.querySelector('[data-arrival]').innerText)`))
-  check(`${label}: "This is not my assigned person" is offered`, await ev(`!!document.querySelector('[data-not-my-person]') && /This is not my assigned person/.test(document.querySelector('[data-not-my-person]').innerText)`))
+  check(`${label}: "This is not my assigned person" is offered`, await ev(`!!document.querySelector('[data-not-my-person]') && /This is not my assigned person/i.test(document.querySelector('[data-not-my-person]').innerText)`))
   check(`${label}: controls are at least 44px tall`, (await small('[data-arrival]')) === 0, await small('[data-arrival]'))
   check(`${label}: nothing runs off the side of the screen`, await fits())
   await clickIn('[data-arrival]', 'Show my code')
@@ -149,7 +149,7 @@ for (const [label, w] of [['phone', 390], ['desktop', 1280]]) {
   await clickIn('[data-arrival]', 'Hide')
   check(`${label}: it can be hidden again`, await waitFor(`!document.querySelector('[data-arrival-code]')`))
   const far = await soonBooking(60 * 30)
-  await partner.req(`/api/partner/bookings/${far.id}/assignment`, { method: 'POST', body: { professionalId: TUNDE } })
+  await partner.req(`/api/partner/bookings/${far.id}/assignment`, { method: 'POST', body: { professionalId: label === 'phone' ? TUNDE : FOLA } })
   await load(`/bookings/${far.ref}`)
   check(`${label}: before the window it says when the code appears, with no digits`, await waitFor(`!!document.querySelector('[data-arrival]') && /1 hour before/i.test(document.querySelector('[data-arrival]').innerText) && !/\\b\\d{6}\\b/.test(document.querySelector('[data-arrival]').innerText)`), await ev(`document.querySelector('[data-arrival]')?.innerText`))
 
@@ -178,14 +178,15 @@ for (const [label, w] of [['phone', 390], ['desktop', 1280]]) {
 
   console.log(' A locked pass, and ALLIO steps in')
   const lk = await soonBooking(35)
-  await partner.req(`/api/partner/bookings/${lk.id}/assignment`, { method: 'POST', body: { professionalId: label === 'phone' ? BOLA : AMAKA } })
+  await partner.req(`/api/partner/bookings/${lk.id}/assignment`, { method: 'POST', body: { professionalId: label === 'phone' ? ERIN : AMAKA } })
   const lcode = await codeVia(lk.ref)
   await partner.req(`/api/partner/bookings/${lk.id}/arrival`, { method: 'POST', body: { action: 'arrived' } })
   await load('/admin/bookings')
   const lscope = `[data-arrival-controls="${lk.id}"]`
   await waitFor(`!!document.querySelector('${lscope} [name=arrivalCode]')`)
   const bad = lcode === '999999' ? '888888' : '999999'
-  for (let i = 0; i < 5; i++) { await setVal(`${lscope} [name=arrivalCode]`, bad); await clickIn(lscope, 'Start session'); await sleep(700) }
+  // Keep trying until the server has counted five (a try that never reached the server is not counted).
+  for (let i = 0; i < 12; i++) { const pr = await passRow(lk.id); if (pr.status === 'locked' || pr.attempts >= 5) break; await setVal(`${lscope} [name=arrivalCode]`, bad); await sleep(200); for (let k = 0; k < 20 && !(await clickIn(lscope, 'Start session')); k++) await sleep(300); await sleep(1200) }
   check(`${label}: five wrong tries lock it and the screen says ALLIO has been alerted`, await waitFor(`/locked/i.test(document.querySelector('${lscope}')?.innerText ?? '') && /allio/i.test(document.querySelector('${lscope}').innerText)`), await ev(`document.querySelector('${lscope}')?.innerText`))
   check(`${label}: code entry is switched off`, await ev(`!document.querySelector('${lscope} [name=arrivalCode]') || document.querySelector('${lscope} [name=arrivalCode]').disabled`))
   await signInAs(desk)
@@ -198,14 +199,14 @@ for (const [label, w] of [['phone', 390], ['desktop', 1280]]) {
   check(`${label}: a new code needs a reason`, await waitFor(`/reason/i.test(document.querySelector('${row} [data-arrival-error]')?.innerText ?? '')`))
   await setVal(`${row} [name=reason]`, 'Called the customer, confirmed it is her, locked by mistake')
   await clickIn(row, 'Issue a new code')
-  check(`${label}: with a reason it is issued`, await waitFor(async () => true) && (await (async () => { for (let i = 0; i < 20; i++) { const p = await passRow(lk.id); if (p?.status === 'waiting' && p.attempts === 0) return true; await sleep(300) } return false })()))
+  check(`${label}: with a reason it is issued`, (await (async () => { for (let i = 0; i < 20; i++) { const p = await passRow(lk.id); if (p?.status === 'waiting' && p.attempts === 0) return true; await sleep(300) } return false })()))
   const fresh = await codeVia(lk.ref)
   check(`${label}: the customer's code has changed`, /^\d{6}$/.test(fresh ?? '') && fresh !== lcode)
   await shot(`arrival-staff-${label}.jpg`)
 
   console.log(' Not my assigned person')
   const mm = await soonBooking(40)
-  await partner.req(`/api/partner/bookings/${mm.id}/assignment`, { method: 'POST', body: { professionalId: TUNDE } })
+  await partner.req(`/api/partner/bookings/${mm.id}/assignment`, { method: 'POST', body: { professionalId: label === 'phone' ? TUNDE : FOLA } })
   await signInAs(customer)
   await load(`/bookings/${mm.ref}`)
   await waitFor(`!!document.querySelector('[data-not-my-person]')`)

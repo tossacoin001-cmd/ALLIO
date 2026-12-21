@@ -19,7 +19,10 @@ export const ACTIVE_ASSIGNMENT_STATUSES = ['proposed', 'confirmed', 'en_route', 
 
 const MOVES: Record<string, Partial<Record<string, AssignmentActor[]>>> = {
   proposed: { confirmed: ['customer', 'system'], cancelled: ['customer', 'partner', 'reviewer', 'system'] },
-  confirmed: { replaced: ['system'], cancelled: ['reviewer', 'system'] },
+  confirmed: { en_route: ['partner'], arrived: ['partner', 'reviewer'], replaced: ['system'], cancelled: ['reviewer', 'system'] },
+  en_route: { arrived: ['partner', 'reviewer'], cancelled: ['reviewer', 'system'] },
+  arrived: { started: ['system', 'reviewer'], cancelled: ['reviewer', 'system'] },
+  started: { completed: ['partner', 'system', 'reviewer'] },
 }
 
 export function canTransitionAssignment(from: string, to: string, actor: AssignmentActor): boolean {

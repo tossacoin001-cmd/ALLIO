@@ -115,6 +115,7 @@ const rows = (bookingId) => q(`select * from "BookingAssignment" where "bookingI
 
 const AMAKA = await makePro(p1, 'Amaka Obi')
 const BOLA = await makePro(p1, 'Bola Ade')
+const CARA = await makePro(p1, 'Cara Eze') // free at every hour: used as the replacement
 const aid = (b) => b.id
 const arrive = (b, id, action, code) => b.req(`/api/partner/bookings/${id}/arrival`, { method: 'POST', body: { action, code } })
 const pview = (b, id) => b.req(`/api/partner/bookings/${id}/arrival`)
@@ -232,7 +233,7 @@ console.log('7. Replacement, cancellation and time out')
 const b5 = await named(L1, AMAKA, { startH: 11 })
 await q(`update "Booking" set "startDate"=now() + interval '30 minutes', "endDate"=now() + interval '150 minutes' where id=$1`, [b5.id])
 const C5 = await codeOf(b5)
-await asg(p1, b5.id, BOLA)
+await asg(p1, b5.id, CARA)
 check('a replacement waits and the old code still belongs to the old person', (await codeOf(b5)) === C5)
 await decide(cust, b5.ref, 'approve')
 const C5b = await codeOf(b5)

@@ -770,6 +770,7 @@ model Booking {
   onsiteName         String?
   onsitePhone        String?
   assignments        BookingAssignment[]
+  arrivalPasses      ArrivalPass[]
   // Caution deposit after check-out: held -> claimed (partner reports
   // damage within 48h) -> refund queued / kept (in part)
   cautionStatus      String             @default("held")
@@ -911,6 +912,29 @@ model BookingAssignment {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
+  passes         ArrivalPass[]
+
   @@index([bookingId, status])
   @@index([professionalId, status])
+}
+
+// The Arrival Pass (T-035). The six digit code is worked out from a server
+// secret and this row's id, so it is never stored: no column here holds it.
+model ArrivalPass {
+  id           String            @id @default(uuid())
+  bookingId    String
+  booking      Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  assignmentId String
+  assignment   BookingAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  // waiting -> used | locked | void
+  status       String            @default("waiting")
+  attempts     Int               @default(0)
+  reason       String?
+  usedAt       DateTime?
+  usedBy       String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([bookingId, status])
+  @@index([assignmentId, status])
 }

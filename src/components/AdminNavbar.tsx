@@ -6,6 +6,7 @@ import type { Area } from '@/lib/access'
 const AREA_LINKS: { area: Area; label: string; href: string }[] = [
   { area: 'listings', label: 'Listings', href: '/admin/listings' },
   { area: 'bookings', label: 'Bookings', href: '/admin/bookings' },
+  { area: 'bookings', label: 'Arrivals', href: '/admin/arrivals' },
   { area: 'enquiries', label: 'Enquiries', href: '/admin/inquiries' },
   { area: 'orders', label: 'Orders', href: '/admin/orders' },
   { area: 'applications', label: 'Applications', href: '/admin/applications' },
