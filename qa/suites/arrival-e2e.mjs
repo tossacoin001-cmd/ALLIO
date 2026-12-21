@@ -93,8 +93,8 @@ let seq = 0
 const booking = async (listingId, who, { startH = 72 + 5 * seq, hours = 2, status = 'confirmed', paid = true } = {}) => {
   const start = new Date(Date.now() + startH * HOUR), end = new Date(start.getTime() + hours * HOUR)
   const ref = `ASG-${stamp}${seq++}`.slice(0, 20)
-  const r = await q(`insert into "Booking" (id,reference,"listingId","userId","guestName","guestEmail","startDate","endDate",unit,units,rate,base,"cleaningFee",total,"cautionDeposit","amountDue","cancellationPolicy",status,"paidAt","packageName",address,"updatedAt") values (gen_random_uuid(),$1,$2,$3,$4,$5,$6,$7,'session',1,45000,45000,0,45000,0,45000,'flexible',$8,$9,'Classic cut','12 Made-up Close, Ikoyi',now()) returning id`,
-    [ref, listingId, who.id, 'Made Up Guest', who.email, start, end, status, paid ? new Date() : null])
+  const r = await q(`insert into "Booking" (id,reference,"listingId","userId","guestName","guestEmail","startDate","endDate",unit,units,rate,base,"cleaningFee",total,"cautionDeposit","amountDue","cancellationPolicy",status,"paidAt","packageName",address,"updatedAt") values (gen_random_uuid(),$1,$2,$3,$4,$5,$6::timestamptz,$7::timestamptz,'session',1,45000,45000,0,45000,0,45000,'flexible',$8,$9,'Classic cut','12 Made-up Close, Ikoyi',now()) returning id`,
+    [ref, listingId, who.id, 'Made Up Guest', who.email, start.toISOString(), end.toISOString(), status, paid ? new Date() : null])
   return { id: r[0].id, ref, startH }
 }
 const makePro = async (owner, name, services = ['barber'], { verify = true } = {}) => {

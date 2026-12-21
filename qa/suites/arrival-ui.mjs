@@ -82,7 +82,7 @@ const makePro = async (name, verify = true) => {
 const AMAKA = await makePro('Amaka Okoro'), BOLA = await makePro('Bola Adeyemi'), TUNDE = await makePro('Tunde Fashola'), WAITING = await makePro('Wale Waiting', false)
 const booking = async () => {
   const start = new Date(Date.now() + (72 + 6 * seq) * HOUR), end = new Date(start.getTime() + 2 * HOUR), ref = `UI${stamp}${seq++}`.slice(0, 20)
-  const r = await q(`insert into "Booking" (id,reference,"listingId","userId","guestName","guestEmail","startDate","endDate",unit,units,rate,base,"cleaningFee",total,"cautionDeposit","amountDue","cancellationPolicy",status,"paidAt","packageName",address,"updatedAt") values (gen_random_uuid(),$1,$2,$3,'Cora Asg',$4,$5,$6,'session',1,45000,45000,0,45000,0,45000,'flexible','confirmed',now(),'Classic cut','12 Made-up Close, Ikoyi',now()) returning id`, [ref, listingId, customer.id, `cora.asg${stamp}@test.local`, start, end])
+  const r = await q(`insert into "Booking" (id,reference,"listingId","userId","guestName","guestEmail","startDate","endDate",unit,units,rate,base,"cleaningFee",total,"cautionDeposit","amountDue","cancellationPolicy",status,"paidAt","packageName",address,"updatedAt") values (gen_random_uuid(),$1,$2,$3,'Cora Asg',$4,$5::timestamptz,$6::timestamptz,'session',1,45000,45000,0,45000,0,45000,'flexible','confirmed',now(),'Classic cut','12 Made-up Close, Ikoyi',now()) returning id`, [ref, listingId, customer.id, `cora.asg${stamp}@test.local`, start.toISOString(), end.toISOString()])
   return { id: r[0].id, ref }
 }
 const rows = (bid) => q(`select a.status, p.name from "BookingAssignment" a join "Professional" p on p.id=a."professionalId" where a."bookingId"=$1 order by a."createdAt"`, [bid])
@@ -114,7 +114,7 @@ const noFear = `!/\\bsafe\\b|vetted|background[- ]check|guarantee(d)? safe/i.tes
 
 const soonBooking = async (mins = 30) => {
   const start = new Date(Date.now() + mins * 60_000), end = new Date(start.getTime() + 2 * HOUR), ref = `AR${stamp}${seq++}`.slice(0, 20)
-  const r = await q(`insert into "Booking" (id,reference,"listingId","userId","guestName","guestEmail","startDate","endDate",unit,units,rate,base,"cleaningFee",total,"cautionDeposit","amountDue","cancellationPolicy",status,"paidAt","packageName",address,"updatedAt") values (gen_random_uuid(),$1,$2,$3,'Cora Asg',$4,$5,$6,'session',1,45000,45000,0,45000,0,45000,'flexible','confirmed',now(),'Classic cut','12 Made-up Close, Ikoyi',now()) returning id`, [ref, listingId, customer.id, `cora.asg${stamp}@test.local`, start, end])
+  const r = await q(`insert into "Booking" (id,reference,"listingId","userId","guestName","guestEmail","startDate","endDate",unit,units,rate,base,"cleaningFee",total,"cautionDeposit","amountDue","cancellationPolicy",status,"paidAt","packageName",address,"updatedAt") values (gen_random_uuid(),$1,$2,$3,'Cora Asg',$4,$5::timestamptz,$6::timestamptz,'session',1,45000,45000,0,45000,0,45000,'flexible','confirmed',now(),'Classic cut','12 Made-up Close, Ikoyi',now()) returning id`, [ref, listingId, customer.id, `cora.asg${stamp}@test.local`, start.toISOString(), end.toISOString()])
   return { id: r[0].id, ref }
 }
 const codeVia = async (ref) => (await customer.req(`/api/bookings/${ref}/arrival`)).json?.code
