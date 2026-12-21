@@ -67,7 +67,7 @@ export default function ServicesCatalog({ listings }: { listings: Card[] }) {
                       ) : (
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4" style={{ background: '#fbf9f4', border: '1px solid #d6cfbf' }}>
                           <p className="text-sm" style={text}>
-                            We can arrange a vetted professional for you today.
+                            We can arrange a professional for you today.
                           </p>
                           <RequestButton
                             topic={s.label}
@@ -91,7 +91,7 @@ export default function ServicesCatalog({ listings }: { listings: Card[] }) {
             Are you a chef, therapist, barber or stylist?
           </h2>
           <p className="text-sm leading-relaxed max-w-xl mx-auto mb-6" style={text}>
-            We work with a small number of vetted professionals who bring five-star service to clients&apos; homes and stays.
+            We work with a small number of reviewed professionals who bring five-star service to clients&apos; homes and stays.
           </p>
           <Link
             href="/partners/apply"

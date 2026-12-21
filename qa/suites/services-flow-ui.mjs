@@ -111,7 +111,7 @@ const rows = await ev(`[...document.querySelectorAll('input[type=file]')].length
 check('7 document rows for an individual (no CAC)', rows === 7, rows)
 const tag = (label) => `[...document.querySelectorAll('p')].find(p => p.textContent.trim().startsWith(${JSON.stringify(label)}))?.querySelector('span')?.textContent.trim()`
 check('certificate marked required because massage/chef chosen', (await ev(tag('Training or certification'))) === 'Required', await ev(tag('Training or certification')))
-check('police certificate required', (await ev(tag('Police character certificate'))) === 'Required')
+check('police certificate optional at launch', (await ev(tag('Police character certificate'))) !== 'Required')
 check('insurance shown as optional', (await ev(tag('Liability insurance'))) === 'Optional', await ev(tag('Liability insurance')))
 const { root } = (await send('DOM.getDocument', { depth: -1 })).result
 const { nodeIds } = (await send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: 'input[type=file]' })).result

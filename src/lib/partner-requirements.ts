@@ -8,6 +8,7 @@
 
 import { SERVICE_KEYS } from '@/lib/taxonomy'
 import { findBannedTerms } from '@/lib/services'
+import { requiresPoliceCertificate, type TrustStage } from '@/lib/trust'
 
 export type PartnerTypeKey =
   | 'property_host'
@@ -23,7 +24,8 @@ export type DocRequirement = {
   kind: string
   label: string
   help: string
-  required: boolean | 'company'
+  // 'verified': only once TRUST_STAGE (src/lib/trust.ts) reaches that stage.
+  required: boolean | 'company' | 'verified'
   // Also required when the partner offers any of these collections.
   requiredFor?: string[]
   // Licences and insurance: we record the expiry and the Watchdog reminds
@@ -227,8 +229,8 @@ export const PARTNER_TYPES: PartnerTypeSpec[] = [
       {
         kind: 'police_clearance',
         label: 'Police character certificate',
-        help: 'Issued by the Nigeria Police Force within the last 12 months. For teams: one for each person who will attend clients.',
-        required: true,
+        help: `${requiresPoliceCertificate() ? '' : 'Optional for now. If you add one, clients are told it is on file. '}Issued by the Nigeria Police Force within the last 12 months. For teams: one for each person who will attend clients.`,
+        required: 'verified',
       },
       {
         kind: 'trade_certificate',
@@ -256,7 +258,7 @@ export const PARTNER_TYPES: PartnerTypeSpec[] = [
       { key: 'conduct', text: 'I will behave professionally in every client’s home. Any sexual conduct, harassment or theft ends my partnership immediately.' },
       { key: 'discretion', text: 'I will never photograph, record or post about clients, their guests or their homes.' },
       { key: 'hygiene', text: 'My tools, products and equipment are clean, safe and sanitised for every client.' },
-      { key: 'in_person', text: 'Only I, or team members vetted and approved by ALLIO, will attend bookings.' },
+      { key: 'in_person', text: 'Only I, or team members approved by ALLIO, will attend bookings.' },
     ],
   },
 ]
@@ -265,9 +267,10 @@ export function partnerTypeSpec(key: string | null | undefined): PartnerTypeSpec
   return PARTNER_TYPES.find((t) => t.key === key)
 }
 
-export function isDocRequired(doc: DocRequirement, legalForm: string, collections: string[] = []): boolean {
+export function isDocRequired(doc: DocRequirement, legalForm: string, collections: string[] = [], stage?: TrustStage): boolean {
   return (
     doc.required === true ||
+    (doc.required === 'verified' && requiresPoliceCertificate(stage)) ||
     (doc.required === 'company' && legalForm === 'company') ||
     !!doc.requiredFor?.some((c) => collections.includes(c))
   )
@@ -296,7 +299,7 @@ type AppForCheck = {
 
 // Everything still missing before an application can be submitted, as
 // plain sentences the applicant can act on.
-export function missingForSubmit(app: AppForCheck): string[] {
+export function missingForSubmit(app: AppForCheck, stage?: TrustStage): string[] {
   const spec = partnerTypeSpec(app.partnerType)
   if (!spec) return ['Choose what kind of partner you are.']
   const missing: string[] = []
@@ -308,7 +311,7 @@ export function missingForSubmit(app: AppForCheck): string[] {
   if (app.legalForm === 'company' && !app.cacNumber?.trim()) missing.push('CAC registration number')
   if (!app.collections.length) missing.push('At least one collection you will list in')
   for (const doc of spec.docs) {
-    if (!isDocRequired(doc, app.legalForm, app.collections)) continue
+    if (!isDocRequired(doc, app.legalForm, app.collections, stage)) continue
     const uploaded = app.documents.find((d) => d.kind === doc.kind)
     if (!uploaded) missing.push(`Upload: ${doc.label}`)
     else if (doc.expires && !uploaded.expiresAt) missing.push(`Expiry date for ${doc.label}`)

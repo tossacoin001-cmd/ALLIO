@@ -13,7 +13,7 @@ const sections = [
   },
   {
     heading: '2. Nature of the Service',
-    body: `ALLIO is a curated marketplace and referral platform for luxury real estate, shortlets, vehicles, yachts, interior decor, and related lifestyle services. For most categories, we facilitate introductions and enquiries between clients and asset owners, agents, or vetted service providers, we are not automatically a party to every underlying sale, lease, or booking unless explicitly stated.`,
+    body: `ALLIO is a curated marketplace and referral platform for luxury real estate, shortlets, vehicles, yachts, interior decor, and related lifestyle services. For most categories, we facilitate introductions and enquiries between clients and asset owners, agents, or service providers, we are not automatically a party to every underlying sale, lease, or booking unless explicitly stated.`,
   },
   {
     heading: '3. Enquiries, Reservations & Deposits',
@@ -21,7 +21,7 @@ const sections = [
   },
   {
     heading: '4. Executive Transport & Security Services',
-    body: `"ALLIO Drive," "ALLIO Shield," "ALLIO Escort," and "ALLIO Arrival" are ALLIO service brands under which we connect clients with licensed, independently vetted transport and protection providers. ALLIO does not itself employ armed personnel or operate as a private security firm. All such services are subject to the terms, licensing, and insurance of the fulfilling provider, which will be disclosed to you before any booking is confirmed.`,
+    body: `"ALLIO Drive," "ALLIO Shield," "ALLIO Escort," and "ALLIO Arrival" are ALLIO service brands under which we connect clients with licensed transport and protection providers. ALLIO does not itself employ armed personnel or operate as a private security firm. All such services are subject to the terms, licensing, and insurance of the fulfilling provider, which will be disclosed to you before any booking is confirmed.`,
   },
   {
     heading: '5. User Accounts',

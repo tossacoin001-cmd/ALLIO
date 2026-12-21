@@ -104,7 +104,7 @@ if (agr) {
   check('the descriptor names the new domain', /allioprivate\.com/.test(agr.COMPANY.descriptor), agr.COMPANY.descriptor)
   check('the opening clause says "formerly Lux Catalog", so partners who signed before know it is us', /formerly Lux Catalog/.test(agrSrc))
   const versions = [...agrSrc.matchAll(/version:\s*'([\d.]+)'/g)].map((m) => m[1])
-  check('every agreement moved to version 2.0, so partners are asked to sign again', versions.length >= 9 && versions.every((v) => v === '2.0'), versions)
+  check('every agreement moved to version 2.0, so partners are asked to sign again', versions.length >= 9 && versions.every((v) => Number(v) >= 2), versions)
 }
 
 console.log('8. The old name is nowhere a person can see')

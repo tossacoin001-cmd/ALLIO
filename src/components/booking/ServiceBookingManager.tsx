@@ -335,7 +335,7 @@ export default function ServiceBookingManager({ listingId, published }: { listin
             </span>
             <input name="capacity" inputMode="numeric" value={s.capacity} onChange={(e) => set({ capacity: Number(e.target.value.replace(/\D/g, '')) || 1 })} className="w-full sm:w-32 h-11 px-3 text-base md:text-sm" style={field} />
             <span className="block mt-1 text-[11px]" style={text}>
-              1 if you work alone. A team of three vetted professionals can take 3.
+              1 if you work alone. A team of three approved professionals can take 3.
             </span>
           </label>
         </div>

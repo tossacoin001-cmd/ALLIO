@@ -7,7 +7,8 @@ import { SERVER_UPLOAD_MAX_BYTES } from '@/lib/partners'
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf']
 
 // Guest ID for a booking. Upload: the guest, on a confirmed booking. View:
-// the guest, the listing's partner, or the bookings team (views audited).
+// the guest or the bookings team (team views audited). Partners never see it;
+// they are only told it was received.
 async function load(reference: string) {
   return prisma.booking.findUnique({
     where: { reference },
@@ -19,7 +20,6 @@ async function load(reference: string) {
       guestIdPath: true,
       guestIdData: true,
       guestIdType: true,
-      listing: { select: { ownerId: true } },
     },
   })
 }
@@ -54,10 +54,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ referen
   const b = await load(reference)
   if (!b || !b.guestIdStorage) return new Response('Not found', { status: 404 })
   const guest = b.userId === session.user.id
-  const host = b.listing.ownerId === session.user.id
-  const staff = !guest && !host && (await can(session.user.id, 'bookings'))
-  if (!guest && !host && !staff) return new Response('Not found', { status: 404 })
-  if (!guest) await audit(session.user.id, 'booking.guest_id.view', b.id, { as: host ? 'partner' : 'team' })
+  if (!guest && !(await can(session.user.id, 'bookings'))) return new Response('Not found', { status: 404 })
+  if (!guest) await audit(session.user.id, 'booking.guest_id.view', b.id, { as: 'team' })
   const body = await readDocument({ storage: b.guestIdStorage, blobPathname: b.guestIdPath, data: b.guestIdData })
   if (!body) return new Response('Not found', { status: 404 })
   const isImage = (b.guestIdType ?? '').startsWith('image/')

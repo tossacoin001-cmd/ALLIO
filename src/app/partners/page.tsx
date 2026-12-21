@@ -11,7 +11,7 @@ import RequestButton from '@/components/concierge/RequestButton'
 
 export const metadata: Metadata = pageMeta({
   title: 'List Your Luxury Property, Cars or Services',
-  description: 'List your luxury property, cars, yachts, services or products on ALLIO. Verified partners, discerning clients, Lagos to the world.',
+  description: 'List your luxury property, cars, yachts, services or products on ALLIO. Reviewed partners, discerning clients, Lagos to the world.',
   path: '/partners',
 })
 
@@ -23,7 +23,7 @@ const steps = [
 ]
 
 const benefits = [
-  { icon: BadgeCheck, title: 'A trusted stage', body: 'Clients book with confidence because every partner is verified. That trust converts.' },
+  { icon: BadgeCheck, title: 'A trusted stage', body: 'Clients book with confidence because every partner’s application is reviewed. That trust converts.' },
   { icon: Wallet, title: 'Secure payouts', body: 'Clients pay ALLIO up front, so every booking is secured. You are paid on the schedule in your agreement, never chasing money.' },
   { icon: Compass, title: 'Presentation handled', body: 'Professional copy, outlined highlights and a cinematic listing page for every asset.' },
 ]

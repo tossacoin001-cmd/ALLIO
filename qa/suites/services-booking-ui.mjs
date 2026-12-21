@@ -208,7 +208,7 @@ await load(`${BASE}/bookings/${b?.reference}`)
 check('confirmed page', (await text()).includes('Your booking is confirmed'))
 check('session shown in Lagos time with package and guests', await ev(`(() => { const s = document.body.textContent; return s.includes('18:00') && s.includes('22:00') && s.includes('Seven-course dinner') && s.includes('6 guests') })()`))
 check('address shown once, without repeating the area', await ev(`!document.body.textContent.includes('Victoria Island (Victoria Island)')`))
-check('who’s coming card', await ev(`(() => { const c = document.querySelector('[data-whos-coming]'); return !!c && c.textContent.includes('Chef Amaka Kitchen') && /police/i.test(c.textContent) })()`))
+check('who’s coming card', await ev(`(() => { const c = document.querySelector('[data-whos-coming]'); return !!c && c.textContent.includes('Chef Amaka Kitchen') && !/police character checked/i.test(c.textContent) })()`))
 check('booking page fits the phone', await fits())
 await shot('4-booking-page.jpg')
 

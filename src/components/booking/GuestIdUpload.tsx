@@ -57,8 +57,8 @@ export default function GuestIdUpload({ reference, uploaded }: { reference: stri
           </p>
           <p className="text-xs leading-relaxed" style={text}>
             {uploaded
-              ? 'Only your host and our bookings team can see it. You can replace it any time.'
-              : 'A passport, driver’s licence or national ID. Stored privately; only your host and our bookings team can see it.'}
+              ? 'Only you and our bookings team can see it. You can replace it any time.'
+              : 'A passport, driver’s licence or national ID. Stored privately; only you and our bookings team can see it.'}
           </p>
         </div>
       </div>

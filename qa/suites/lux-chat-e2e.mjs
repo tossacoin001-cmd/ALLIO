@@ -136,7 +136,7 @@ check('partners: points to the partner page', /partner/i.test(r.json?.reply ?? '
 r = await lux(say('what is ALLIO?'))
 check('about: says what we are', /luxury|lagos|homes|cars|yachts|services/i.test(r.json?.reply ?? ''), r.json?.reply)
 r = await lux(say('is it safe? is this legit?'))
-check('safety: honest and specific (verified partners, secure payment)', /verified|vetted|secure/i.test(r.json?.reply ?? ''), r.json?.reply)
+check('safety: honest and specific (reviewed partners, secure payment)', /reviewed|secure/i.test(r.json?.reply ?? ''), r.json?.reply)
 r = await lux(say('asdfghjkl'))
 check('gibberish gets a helpful reply and chips, not an error', r.status === 200 && r.json?.reply?.length > 10 && r.json.chips?.length >= 2, r)
 r = await lux(say('a villa under $50,000'))

@@ -513,7 +513,7 @@ export default function SessionBookingPanel({ listingId }: { listingId: string }
       <p className="flex items-start gap-2 text-xs leading-relaxed" style={text}>
         <ShieldCheck size={14} className="shrink-0 mt-0.5" style={{ color: '#7a5c24' }} />
         <span>
-          Every professional is identity and police checked by ALLIO.{' '}
+          Every professional’s application is reviewed by ALLIO.{' '}
           <strong style={{ color: '#3a362d', fontWeight: 500 }}>{info.policy.label} cancellation.</strong> {info.policy.summary}
         </span>
       </p>

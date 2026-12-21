@@ -101,7 +101,7 @@ export default function Pillars() {
           </h2>
         </div>
         <p data-pillars-intro className="max-w-sm text-base md:text-lg font-medium leading-relaxed" style={{ color: '#3a362d', fontFamily: 'var(--font-inter)' }}>
-          Buy outright, rent by the month or book by the night. Every asset is vetted, every partner verified.
+          Buy outright, rent by the month or book by the night. Every partner’s application is reviewed.
         </p>
       </Reveal>
 

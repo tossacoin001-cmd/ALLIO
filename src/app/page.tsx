@@ -112,7 +112,7 @@ export default async function HomePage() {
               Own something exceptional? <em style={{ color: '#7a5c24' }}>List it with us.</em>
             </h2>
             <p className="text-sm md:text-base leading-relaxed" style={{ color: '#5e584c', fontFamily: 'var(--font-inter)' }}>
-              Shortlets, cars, yachts, chauffeur and protection services, interiors. Verified partners, discerning clients, secure payouts.
+              Shortlets, cars, yachts, chauffeur and protection services, interiors. Reviewed partners, discerning clients, secure payouts.
             </p>
           </div>
           <Link

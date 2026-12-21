@@ -98,7 +98,7 @@ check('document from another partner type refused', r.status === 400, r.status)
 await S.req('/api/partner-application', { method: 'PUT', body: { contactName: 'Amaka Obi', phone: '+234 803 111 2222', city: 'Lagos', about: 'Relaxing nuru massage and private dinners at your home across Lagos, any time of day.' } })
 r = await S.req('/api/partner-application/submit', { method: 'POST' })
 const miss = r.json?.missing ?? []
-check('submit blocked with vetting list', r.status === 400 && ['Government ID', 'Proof of address', 'Police character certificate', 'Portfolio', 'Two references', 'Training or certification'].every((d) => miss.some((m) => m.includes(d))), JSON.stringify(miss))
+check('submit blocked with vetting list', r.status === 400 && ['Government ID', 'Proof of address', 'Portfolio', 'Two references', 'Training or certification'].every((d) => miss.some((m) => m.includes(d))), JSON.stringify(miss))
 check('banned word in description reported', miss.some((m) => /Remove/.test(m) && /nuru/.test(m)), JSON.stringify(miss))
 for (const kind of ['government_id', 'proof_of_address', 'police_clearance', 'portfolio', 'references', 'trade_certificate']) {
   r = await upload(S, kind)

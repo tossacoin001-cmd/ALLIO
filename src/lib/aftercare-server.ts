@@ -3,6 +3,7 @@ import { getAppUrl } from '@/lib/utils'
 import { naira } from '@/lib/booking'
 import { lagosParts, sessionLabel } from '@/lib/sessions'
 import { loadForEmail, send, summary } from '@/lib/bookings-server'
+import { professionalClaim } from '@/lib/trust'
 import { MAX_CONCERNS_PER_BOOKING, REMINDER_HOURS, concernKind, validateConcern } from '@/lib/aftercare'
 
 const fname = (n: string) => n.split(' ')[0] || 'there'
@@ -32,6 +33,10 @@ export async function sendSessionReminders(now = new Date()) {
     const pro = b.listing.ownerId
       ? await prisma.partnerProfile.findUnique({ where: { userId: b.listing.ownerId }, select: { brandName: true } })
       : null
+    const application = b.listing.ownerId
+      ? await prisma.partnerApplication.findUnique({ where: { userId: b.listing.ownerId }, select: { status: true, documents: { select: { kind: true } } } })
+      : null
+    const claim = professionalClaim({ applicationApproved: application?.status === 'approved', documentsOnFile: application?.documents.map((d) => d.kind) ?? [] })
     await send(b.guestEmail, b.userId, 'session_reminder', `Your session ${when} at ${time}: ${b.listing.title} (${b.reference})`, {
       preheader: `${b.packageName ?? 'Your session'} ${when} at ${time}, Lagos time.`,
       eyebrow: 'Your session is coming up',
@@ -39,7 +44,7 @@ export async function sendSessionReminders(now = new Date()) {
       intro: `${pro?.brandName ?? 'Your professional'} will arrive ${when} at ${time} (Lagos time) for ${b.packageName ?? 'your session'}. If anything has changed, or if they are running late, reply to this email or message our concierge.`,
       blocks: [
         ...summary(b, true),
-        { type: 'paragraph', text: `Who’s coming: ${pro?.brandName ?? 'your professional'}, vetted by ALLIO (identity and police character checked).` },
+        { type: 'paragraph', text: `Who’s coming: ${pro?.brandName ?? 'your professional'}.${claim ? ` ${claim}` : ''}` },
         { type: 'cta', label: 'View your booking', url: `${getAppUrl()}/bookings/${b.reference}` },
       ],
       reason: 'You receive this because you booked a session on ALLIO.',
