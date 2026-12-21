@@ -616,6 +616,53 @@ model PartnerDocument {
   @@index([applicationId])
 }
 
+// One named person who may come to a client on a partner's behalf (a chef, a
+// therapist, a barber). A solo professional is a partner with one record.
+// status: invited, pending, needs_review, verified, expired, suspended or
+// rejected (see src/lib/professionals.ts). Only the server changes it, and
+// only an ALLIO reviewer can set verified.
+model Professional {
+  id            String   @id @default(uuid())
+  partnerUserId String
+  name          String
+  phone         String?
+  services      String[]
+  status        String   @default("invited")
+  statusReason  String?
+  submittedAt   DateTime?
+  reviewedById  String?
+  reviewedAt    DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  documents ProfessionalDocument[]
+
+  @@index([partnerUserId])
+  @@index([status])
+}
+
+// A document for one professional: government ID, photo, police character
+// certificate, training certificate. Kept privately, never linked publicly.
+// A newer upload of the same kind replaces the older one for every check.
+model ProfessionalDocument {
+  id             String       @id @default(uuid())
+  professionalId String
+  professional   Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  kind           String
+  fileName       String
+  contentType    String
+  size           Int
+  storage        String
+  blobPathname   String?
+  data           Bytes?
+  issuedAt       DateTime?
+  expiresAt      DateTime?
+  status         String       @default("pending")
+  createdAt      DateTime     @default(now())
+
+  @@index([professionalId])
+}
+
 // A partner's signature on one version of one agreement. Keeps the exact
 // text that was signed (content: the JSON string, byte for byte) and its
 // SHA-256 (contentHash), so anyone can re-hash content and prove it is
