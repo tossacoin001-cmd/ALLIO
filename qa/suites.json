@@ -13,7 +13,9 @@
     "lux-chat-unit",
     "budget-unit",
     "share-preview-unit",
-    "brand-unit", "trust-unit"
+    "brand-unit",
+    "trust-unit",
+    "professionals-unit"
   ],
   "e2e": [
     "phase-a-e2e",
@@ -43,8 +45,10 @@
     "share-preview-e2e",
     "auth-e2e",
     "ratelimit-e2e",
-    "rebrand-e2e", "trust-e2e",
-    "install-app-e2e"
+    "rebrand-e2e",
+    "trust-e2e",
+    "install-app-e2e",
+    "professionals-e2e"
   ],
   "ui": [
     "phase-a-ui",
