@@ -42,7 +42,7 @@ const server = spawn('npx', ['next', 'start', '-p', String(PORT)], {
 server.stdout.on('data', (d) => (serverLog += d))
 server.stderr.on('data', (d) => (serverLog += d))
 for (let i = 0; i < 120; i++) { try { if ((await fetch(BASE + '/api/turnstile-config')).ok) break } catch {} await sleep(1000) }
-const stop = () => { try { spawn('taskkill', ['/pid', String(server.pid), '/T', '/F'], { stdio: 'ignore' }) } catch {} }
+const stop = () => { try { spawn('powershell', ['-NoProfile', '-Command', `Get-NetTCPConnection -LocalPort ${PORT} -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }`], { stdio: 'ignore' }) } catch {} }
 process.on('exit', stop)
 
 const stamp = Date.now(), email = `lockout${stamp}@test.local`, oldPw = 'correct-horse-battery-9', newPw = 'brand-new-pass-7788'
@@ -91,7 +91,7 @@ for (const [label, w] of [['phone', 390], ['desktop', 1280]]) {
     await load(page)
     await type('input[type=email]', email)
     if (page === '/sign-in') await type('input[type=password]', oldPw)
-    check(`${label}, ${who}: the button waits while the check runs and says so`, await waitFor(`(() => { const b = ${submitBtn}; return !!b && b.disabled && /checking/i.test(b.textContent) })()`, 6000), await ev(`${submitBtn}?.outerHTML.slice(0, 200)`))
+    check(`${label}, ${who}: the button waits while the check runs and says so`, await waitFor(`(() => { const b = ${submitBtn}; return !!b && b.disabled && /checking|security check/i.test(b.textContent) })()`, 6000), await ev(`${submitBtn}?.outerHTML.slice(0, 200)`))
     check(`${label}, ${who}: when it cannot load, a notice explains what to do`, await waitFor(NOTICE, 25000), (await text()).slice(0, 300))
     check(`${label}, ${who}: the notice offers another go`, await ev(`[...document.querySelectorAll('button')].some((b) => /try again/i.test(b.textContent))`))
     check(`${label}, ${who}: it does not blame the password or say "went wrong"`, await ev(`!/incorrect|went wrong/i.test(document.body.innerText)`), (await text()).slice(0, 300))

@@ -1,39 +1,35 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import AuthShell, { AuthError, AuthField, AuthSubmit } from '@/components/auth/AuthShell'
-import Turnstile, { captchaHeaders } from '@/components/auth/Turnstile'
+import Turnstile, { CaptchaNotice, useCaptcha } from '@/components/auth/Turnstile'
 import { authClient, safeRedirect } from '@/lib/auth-client'
+import { authErrorMessage } from '@/lib/auth-errors'
 
 export default function SignInForm({ redirectUrl }: { redirectUrl: string | null }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [captcha, setCaptcha] = useState<string | null>(null)
-  const [resetCaptcha, setResetCaptcha] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const onToken = useCallback((t: string | null) => setCaptcha(t), [])
+  const captcha = useCaptcha()
 
   const next = safeRedirect(redirectUrl)
   const signUpHref = redirectUrl ? `/sign-up?redirect_url=${encodeURIComponent(redirectUrl)}` : '/sign-up'
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!captcha.gate.canSubmit) return
     setLoading(true)
     setError(null)
     const { data, error } = await authClient.signIn.email(
       { email: email.trim(), password },
-      { headers: captchaHeaders(captcha) }
+      { headers: captcha.headers }
     )
     setLoading(false)
     if (error) {
-      setResetCaptcha((n) => n + 1)
-      setError(
-        error.status === 429
-          ? 'Too many attempts. Please wait a minute and try again.'
-          : 'Email or password is incorrect.'
-      )
+      captcha.reset()
+      setError(authErrorMessage('sign-in', error))
       return
     }
     // Accounts with 2FA get twoFactorRedirect; the client plugin navigates.
@@ -69,8 +65,9 @@ export default function SignInForm({ redirectUrl }: { redirectUrl: string | null
             Forgot password?
           </Link>
         </div>
-        <Turnstile onToken={onToken} resetKey={resetCaptcha} />
-        <AuthSubmit loading={loading}>Sign In</AuthSubmit>
+        <Turnstile onToken={captcha.onToken} onStatus={captcha.onStatus} resetKey={captcha.resetKey} />
+        <CaptchaNotice notice={captcha.gate.notice} onRetry={captcha.reset} />
+        <AuthSubmit loading={loading} disabled={!captcha.gate.canSubmit} waitingLabel={captcha.gate.label}>Sign In</AuthSubmit>
       </form>
     </AuthShell>
   )

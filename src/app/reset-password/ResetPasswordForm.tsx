@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import AuthShell, { AuthError, AuthField, AuthNotice, AuthSubmit } from '@/components/auth/AuthShell'
 import { authClient } from '@/lib/auth-client'
+import { authErrorMessage } from '@/lib/auth-errors'
 
 export default function ResetPasswordForm({ token, linkError }: { token: string | null; linkError: boolean }) {
   const [password, setPassword] = useState('')
@@ -23,7 +24,7 @@ export default function ResetPasswordForm({ token, linkError }: { token: string 
     const { error } = await authClient.resetPassword({ newPassword: password, token: token! })
     setLoading(false)
     if (error) {
-      setError('This reset link is invalid or has expired. Please request a new one.')
+      setError(authErrorMessage('reset', error))
       return
     }
     setDone(true)

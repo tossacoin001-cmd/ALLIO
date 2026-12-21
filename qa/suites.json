@@ -13,7 +13,9 @@
     "lux-chat-unit",
     "budget-unit",
     "share-preview-unit",
-    "brand-unit", "trust-unit"
+    "brand-unit",
+    "trust-unit",
+    "auth-errors-unit"
   ],
   "e2e": [
     "phase-a-e2e",
@@ -43,7 +45,8 @@
     "share-preview-e2e",
     "auth-e2e",
     "ratelimit-e2e",
-    "rebrand-e2e", "trust-e2e",
+    "rebrand-e2e",
+    "trust-e2e",
     "install-app-e2e"
   ],
   "ui": [
@@ -68,6 +71,7 @@
     "budget-ui",
     "a11y-polish-ui",
     "rebrand-ui",
-    "install-app-ui"
+    "install-app-ui",
+    "auth-captcha-ui"
   ]
 }
