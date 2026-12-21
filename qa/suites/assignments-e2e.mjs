@@ -90,17 +90,18 @@ const L2 = await listing(p2, 'Tunde Barber Visits', 'barber')
 const HOUR = 3_600_000
 let seq = 0
 // A paid session booking for `who`, starting `startH` hours from now (default in 3 days).
-const booking = async (listingId, who, { startH = 72, hours = 2, status = 'confirmed', paid = true } = {}) => {
+const booking = async (listingId, who, { startH = 72 + 5 * seq, hours = 2, status = 'confirmed', paid = true } = {}) => {
   const start = new Date(Date.now() + startH * HOUR), end = new Date(start.getTime() + hours * HOUR)
   const ref = `ASG-${stamp}${seq++}`.slice(0, 20)
   const r = await q(`insert into "Booking" (id,reference,"listingId","userId","guestName","guestEmail","startDate","endDate",unit,units,rate,base,"cleaningFee",total,"cautionDeposit","amountDue","cancellationPolicy",status,"paidAt","packageName",address,"updatedAt") values (gen_random_uuid(),$1,$2,$3,$4,$5,$6,$7,'session',1,45000,45000,0,45000,0,45000,'flexible',$8,$9,'Classic cut','12 Made-up Close, Ikoyi',now()) returning id`,
     [ref, listingId, who.id, 'Made Up Guest', who.email, start, end, status, paid ? new Date() : null])
-  return { id: r[0].id, ref }
+  return { id: r[0].id, ref, startH }
 }
 const makePro = async (owner, name, services = ['barber'], { verify = true } = {}) => {
   const c = await owner.req('/api/partner/professionals', { method: 'POST', body: { name, services } })
   const id = c.json?.id
   await upload(owner, id, 'government_id'); await upload(owner, id, 'photo')
+  if (services.includes('private_chef')) await upload(owner, id, 'trade_certificate')
   await owner.req(`/api/partner/professionals/${id}/submit`, { method: 'POST' })
   if (verify) await review(reviewer, id, 'verify')
   return id
@@ -193,7 +194,7 @@ check('a bad decision is refused', (await decide(cust, b1.ref, 'maybe')).status 
 const dec = await decide(cust, b1.ref, 'decline', 'I would rather keep Amaka')
 check('the customer can decline', dec.status === 200, `${dec.status} ${dec.text.slice(0, 120)}`)
 check('declined: Amaka stays, the proposal is cancelled with the reason', (await cview(cust, b1.ref)).json?.current?.name === 'Amaka Obi' && (await rows(b1.id)).some((r) => r.status === 'cancelled' && /rather keep/i.test(r.reason ?? '')))
-check('declining a replacement is visible to ALLIO staff in the audit log', (await q(`select count(*)::int n from "AuditLog" where action='booking.assignment.declined' and "targetId"=$1`, [b1.id]))[0].n >= 1)
+check('declining a replacement is visible to ALLIO staff in the audit log', (await q(`select count(*)::int n from "AuditLog" where action='booking.assignment.declined' and target=$1`, [b1.id]))[0].n >= 1)
 await asg(p1, b1.id, BOLA)
 const okd = await decide(cust, b1.ref, 'approve')
 check('the customer can approve', okd.status === 200, `${okd.status} ${okd.text.slice(0, 120)}`)
@@ -202,7 +203,7 @@ check('Bola is now confirmed and Amaka is marked replaced', after.some((r) => r.
 check('the history is kept, nothing deleted', after.length >= 3)
 check('the customer now sees Bola', (await cview(cust, b1.ref)).json?.current?.name === 'Bola Ade')
 check('approving twice does nothing harmful', [200, 404, 409].includes((await decide(cust, b1.ref, 'approve')).status) && (await rows(b1.id)).filter((r) => r.status === 'confirmed').length === 1)
-check('Amaka is free again for that hour', (await asg(p1, (await booking(L1, cust, { startH: 72 })).id, AMAKA)).status === 201)
+check('Amaka is free again for that hour', (await asg(p1, (await booking(L1, cust, { startH: b1.startH })).id, AMAKA)).status === 201)
 const bad = await booking(L1, cust)
 await asg(p1, bad.id, AMAKA)
 check('a replacement must also be eligible', (await asg(p1, bad.id, PENDING)).status === 422)

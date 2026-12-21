@@ -6,6 +6,7 @@ import { AlertTriangle } from 'lucide-react'
 import AdminNavbar from '@/components/AdminNavbar'
 import BookingActions from '@/components/booking/BookingActions'
 import ConcernResolve from '@/components/booking/ConcernResolve'
+import NameProfessional from '@/components/booking/NameProfessional'
 import { concernKind } from '@/lib/aftercare'
 import { claimWindowOpen } from '@/lib/refunds-server'
 import { requireStaff } from '@/lib/admin-auth'
@@ -46,6 +47,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
     attention: { OR: [{ needsRefund: true }, { cautionStatus: 'claimed' }, { concerns: { some: { status: 'open' } } }] },
     all: {},
   }
+  const myPeople = isPartner ? await prisma.professional.findMany({ where: { partnerUserId: userId, status: 'verified' }, select: { id: true, name: true }, orderBy: { name: 'asc' } }) : []
   const [bookings, attention, refundsWaiting, openConcerns] = await Promise.all([
     prisma.booking.findMany({
       where: { ...scope, ...byView[view], ...(view === 'all' ? {} : { NOT: { status: 'expired' } }) },
@@ -53,6 +55,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
       take: 200,
       include: {
         listing: { select: { title: true, bookingSettings: { select: { requireGuestId: true } } } },
+        assignments: { where: { status: { in: ['proposed', 'confirmed'] } }, select: { status: true, professional: { select: { name: true } } } },
         // Guest concerns are for ALLIO's team only, never the partner.
         concerns: isPartner ? false : { orderBy: { createdAt: 'asc' } },
       },
@@ -164,6 +167,15 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
                         {b.guests ? ` · ${b.guests} guest${b.guests === 1 ? '' : 's'}` : ''}
                       </p>
                     )}
+                    {b.unit === 'session' && ['requested', 'pending_payment', 'confirmed'].includes(b.status) && !hasEnded(b.endDate) &&
+                      (isPartner ? (
+                        <NameProfessional bookingId={b.id} professionals={myPeople} />
+                      ) : (
+                        <p className="text-xs mt-1" style={{ color: '#3a362d', fontFamily: 'var(--font-inter)' }} data-who>
+                          Who is coming: {b.assignments.find((a) => a.status === 'confirmed')?.professional.name ?? 'nobody named yet'}
+                          {b.assignments.find((a) => a.status === 'proposed') ? ` (change proposed: ${b.assignments.find((a) => a.status === 'proposed')?.professional.name})` : ''}
+                        </p>
+                      ))}
                     <p className="text-xs mt-1 break-all" style={{ color: '#5e584c', fontFamily: 'var(--font-inter)' }}>
                       {b.guestName} · {b.guestEmail}
                       {b.guestPhone ? ` · ${b.guestPhone}` : ''} · {b.reference}

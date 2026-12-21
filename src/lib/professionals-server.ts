@@ -141,22 +141,27 @@ export type ListingBadge = { firstName: string; checks: string[] }
 
 // Verified professionals behind a partner's listing, with only the checks that
 // were recorded. Empty means show no badge at all.
+// True when the partner is a registered company whose CAC certificate ALLIO approved.
+export async function businessRegistrationChecked(ownerId: string): Promise<boolean> {
+  const application = await prisma.partnerApplication.findUnique({
+    where: { userId: ownerId },
+    select: { status: true, legalForm: true, documents: { where: { kind: 'cac_certificate' }, select: { status: true } } },
+  })
+  return application?.status === 'approved' && application.legalForm === 'company' && application.documents.some((d) => d.status === 'approved')
+}
+
 export async function listingBadgesFor(ownerId: string | null, now = new Date()): Promise<ListingBadge[]> {
   if (!ownerId) return []
-  const [pros, application] = await Promise.all([
+  const [pros, registered] = await Promise.all([
     prisma.professional.findMany({
       where: { partnerUserId: ownerId, status: 'verified' },
       select: { name: true, status: true, services: true, documents: { select: { kind: true, status: true, issuedAt: true, expiresAt: true, createdAt: true } } },
       orderBy: { createdAt: 'asc' },
     }),
-    prisma.partnerApplication.findUnique({
-      where: { userId: ownerId },
-      select: { status: true, legalForm: true, documents: { where: { kind: 'cac_certificate' }, select: { status: true } } },
-    }),
+    businessRegistrationChecked(ownerId),
   ])
-  const businessRegistrationChecked = application?.status === 'approved' && application.legalForm === 'company' && application.documents.some((d) => d.status === 'approved')
   return pros.flatMap((p) => {
-    const checks = badgeChecks(p as ProfessionalFacts, { businessRegistrationChecked }, now)
+    const checks = badgeChecks(p as ProfessionalFacts, { businessRegistrationChecked: registered }, now)
     return checks && checks.length ? [{ firstName: p.name.trim().split(/\s+/)[0] || 'Professional', checks }] : []
   })
 }

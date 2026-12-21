@@ -635,7 +635,8 @@ model Professional {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  documents ProfessionalDocument[]
+  documents   ProfessionalDocument[]
+  assignments BookingAssignment[]
 
   @@index([partnerUserId])
   @@index([status])
@@ -762,6 +763,13 @@ model Booking {
   // When the "your session is coming up" reminder went out (once).
   remindedAt         DateTime?
   concerns           BookingConcern[]
+  // Who is coming (T-033): the booker is guestName; the person receiving the
+  // service and an on-site contact (a doorman, a family member) are kept apart.
+  recipientName      String?
+  recipientPhone     String?
+  onsiteName         String?
+  onsitePhone        String?
+  assignments        BookingAssignment[]
   // Caution deposit after check-out: held -> claimed (partner reports
   // damage within 48h) -> refund queued / kept (in part)
   cautionStatus      String             @default("held")
@@ -882,4 +890,27 @@ model BookingConcern {
 
   @@index([status, createdAt])
   @@index([bookingId])
+}
+
+// Who is named to come to a session booking (T-033). One confirmed row at a
+// time per booking; a change is a proposed row the customer approves or
+// declines. History is kept: replaced and cancelled rows stay.
+// status: proposed, confirmed, en_route, arrived, started, completed,
+// replaced or cancelled (see src/lib/assignments.ts).
+model BookingAssignment {
+  id             String       @id @default(uuid())
+  bookingId      String
+  booking        Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  professionalId String
+  professional   Professional @relation(fields: [professionalId], references: [id])
+  status         String       @default("proposed")
+  proposedById   String
+  decidedById    String?
+  decidedAt      DateTime?
+  reason         String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([bookingId, status])
+  @@index([professionalId, status])
 }

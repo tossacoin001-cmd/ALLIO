@@ -73,7 +73,7 @@ async function main() {
   }
   const lapsed = lib.checkAssignable(pro({ documents: [approved('government_id', { expiresAt: ahead(-2) }), approved('photo')] }), booking(), [], NOW)
   check('verified on paper but a required paper has lapsed is refused', !lapsed.ok && lapsed.code === 'not_verified', JSON.stringify(lapsed))
-  const wrong = lib.checkAssignable(pro({ services: ['private_chef'] }), booking(), [], NOW)
+  const wrong = lib.checkAssignable(pro({ services: ['private_chef'], documents: [...goodDocs, approved('trade_certificate')] }), booking(), [], NOW)
   check('a person not cleared for this service is refused', !wrong.ok && wrong.code === 'wrong_service', JSON.stringify(wrong))
   check('a listing with no subcategory cannot be matched', (() => { const r = lib.checkAssignable(pro(), booking({ subcategory: null }), [], NOW); return !r.ok && r.code === 'wrong_service' })())
   const busy = lib.checkAssignable(pro(), booking(), [{ start: ahead(3, 1), end: ahead(3, 3) }], NOW)
@@ -108,7 +108,7 @@ async function main() {
   const v = lib.customerView(pro({ name: 'Amaka Obi' }), ['Identity document reviewed'], { hasPhoto: true })
   check('name, role, checks and photo flag', v.name === 'Amaka Obi' && Array.isArray(v.checks) && (v.checks as string[]).length === 1 && v.hasPhoto === true && typeof v.role === 'string' && (v.role as string).length > 0, v)
   const dump = JSON.stringify(v)
-  check('no phone, documents, status reason or id numbers leak', !/phone|document|statusReason|reviewedBy|partnerUserId|government/i.test(dump), dump)
+  check('no phone, documents, status reason or id numbers leak', !/phone|documents|statusReason|reviewedBy|partnerUserId|government_id/i.test(dump), dump)
   check('only whitelisted keys', Object.keys(v).every((k) => ['id', 'name', 'role', 'checks', 'hasPhoto'].includes(k)), Object.keys(v))
   check('an unchecked person has an empty list, not a made-up one', (lib.customerView(pro(), [], {}).checks as string[]).length === 0)
   check('the role reads like a role', /barber/i.test(String(lib.customerView(pro(), []).role)))
