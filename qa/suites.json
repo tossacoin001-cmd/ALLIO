@@ -15,7 +15,8 @@
     "share-preview-unit",
     "brand-unit",
     "trust-unit",
-    "professionals-unit"
+    "professionals-unit",
+    "assignments-unit"
   ],
   "e2e": [
     "phase-a-e2e",
@@ -48,7 +49,8 @@
     "rebrand-e2e",
     "trust-e2e",
     "install-app-e2e",
-    "professionals-e2e"
+    "professionals-e2e",
+    "assignments-e2e"
   ],
   "ui": [
     "phase-a-ui",
