@@ -18,7 +18,8 @@
     "professionals-unit",
     "assignments-unit",
     "arrival-unit",
-    "auth-errors-unit"
+    "auth-errors-unit",
+    "slow-network-unit"
   ],
   "e2e": [
     "phase-a-e2e",
@@ -81,6 +82,7 @@
     "professionals-ui",
     "assignments-ui",
     "arrival-ui",
-    "auth-captcha-ui"
+    "auth-captcha-ui",
+    "slow-network-ui"
   ]
 }
