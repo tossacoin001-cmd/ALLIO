@@ -82,15 +82,15 @@ export function AuthField({
   )
 }
 
-export function AuthSubmit({ loading, children }: { loading?: boolean; children: React.ReactNode }) {
+export function AuthSubmit({ loading, disabled, waitingLabel, children }: { loading?: boolean; disabled?: boolean; waitingLabel?: string | null; children: React.ReactNode }) {
   return (
     <button
       type="submit"
-      disabled={loading}
+      disabled={loading || disabled}
       className="w-full h-11 text-xs tracking-[0.18em] uppercase transition-opacity disabled:opacity-60"
       style={{ background: '#14130f', color: '#f4f0e8', fontFamily: 'var(--font-inter)' }}
     >
-      {loading ? 'Please wait…' : children}
+      {loading ? 'Please wait…' : (waitingLabel ?? children)}
     </button>
   )
 }

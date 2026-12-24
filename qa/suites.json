@@ -17,7 +17,8 @@
     "trust-unit",
     "professionals-unit",
     "assignments-unit",
-    "arrival-unit"
+    "arrival-unit",
+    "auth-errors-unit"
   ],
   "e2e": [
     "phase-a-e2e",
@@ -79,6 +80,7 @@
     "install-app-ui",
     "professionals-ui",
     "assignments-ui",
-    "arrival-ui"
+    "arrival-ui",
+    "auth-captcha-ui"
   ]
 }
