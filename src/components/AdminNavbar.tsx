@@ -1,13 +1,16 @@
 import AdminNavbarClient, { type NavLink } from '@/components/AdminNavbarClient'
 import { currentStaff } from '@/lib/admin-auth'
+import { prisma } from '@/lib/prisma'
 import type { Area } from '@/lib/access'
 
 const AREA_LINKS: { area: Area; label: string; href: string }[] = [
   { area: 'listings', label: 'Listings', href: '/admin/listings' },
   { area: 'bookings', label: 'Bookings', href: '/admin/bookings' },
+  { area: 'bookings', label: 'Arrivals', href: '/admin/arrivals' },
   { area: 'enquiries', label: 'Enquiries', href: '/admin/inquiries' },
   { area: 'orders', label: 'Orders', href: '/admin/orders' },
   { area: 'applications', label: 'Applications', href: '/admin/applications' },
+  { area: 'applications', label: 'Professionals', href: '/admin/professionals' },
   { area: 'partners', label: 'Partners', href: '/admin/partners' },
   { area: 'partners', label: 'Agreements', href: '/admin/agreements' },
 ]
@@ -30,6 +33,8 @@ export default async function AdminNavbar(_props: { role?: string | null }) {
       { label: 'My Profile', href: '/admin/profile' },
       { label: 'Agreement', href: '/partners/agreement' },
     ]
+    const application = await prisma.partnerApplication.findUnique({ where: { userId: staff.userId }, select: { partnerType: true } })
+    if (application?.partnerType === 'service_professional') links.splice(links.length - 2, 0, { label: 'My Professionals', href: '/admin/people' })
   } else {
     const areas = staff?.areas ?? []
     links = [{ label: 'Dashboard', href: '/admin' }, ...AREA_LINKS.filter((l) => areas.includes(l.area)).map(({ label, href }) => ({ label, href }))]

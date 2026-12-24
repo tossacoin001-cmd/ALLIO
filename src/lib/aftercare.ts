@@ -21,10 +21,17 @@ export const CONCERN_KINDS = [
 export type ConcernKind = (typeof CONCERN_KINDS)[number]['key']
 export const MAX_CONCERNS_PER_BOOKING = 5
 
-export const concernKind = (key: string) => CONCERN_KINDS.find((k) => k.key === key)
+// Opened by the system, never chosen by a guest (the Arrival Pass, T-035).
+export const SYSTEM_CONCERN_KINDS = [
+  { key: 'wrong_person', label: 'Guest says this is not the assigned person', urgent: true },
+  { key: 'code_lockout', label: 'Arrival code locked after wrong tries', urgent: true },
+] as const
+
+export const concernKind = (key: string): { key: string; label: string; urgent: boolean } | undefined =>
+  CONCERN_KINDS.find((k) => k.key === key) ?? SYSTEM_CONCERN_KINDS.find((k) => k.key === key)
 
 export function validateConcern(kind: unknown, message: unknown): string | null {
-  if (typeof kind !== 'string' || !concernKind(kind)) return 'Choose what the concern is about'
+  if (typeof kind !== 'string' || !CONCERN_KINDS.some((k) => k.key === kind)) return 'Choose what the concern is about'
   const m = typeof message === 'string' ? message.trim() : ''
   if (m.length < 10) return 'Tell us what happened (a sentence or two)'
   if (m.length > 2000) return 'Please keep it under 2,000 characters'

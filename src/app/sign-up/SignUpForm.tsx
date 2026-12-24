@@ -1,10 +1,11 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import AuthShell, { AuthError, AuthField, AuthNotice, AuthSubmit } from '@/components/auth/AuthShell'
-import Turnstile, { captchaHeaders } from '@/components/auth/Turnstile'
+import Turnstile, { CaptchaNotice, useCaptcha } from '@/components/auth/Turnstile'
 import { authClient, safeRedirect } from '@/lib/auth-client'
+import { authErrorMessage } from '@/lib/auth-errors'
 
 export default function SignUpForm({
   redirectUrl,
@@ -17,11 +18,9 @@ export default function SignUpForm({
 }) {
   const [form, setForm] = useState({ name: '', email: invitedEmail ?? '', phone: '', password: '', confirm: '' })
   const [consent, setConsent] = useState(false)
-  const [captcha, setCaptcha] = useState<string | null>(null)
-  const [resetCaptcha, setResetCaptcha] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const onToken = useCallback((t: string | null) => setCaptcha(t), [])
+  const captcha = useCaptcha()
 
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }))
@@ -33,6 +32,7 @@ export default function SignUpForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+    if (!captcha.gate.canSubmit) return
     if (form.password.length < 10) return setError('Use at least 10 characters for your password.')
     if (form.password !== form.confirm) return setError('Passwords do not match.')
 
@@ -46,14 +46,12 @@ export default function SignUpForm({
         marketingConsent: consent,
         callbackURL: '/dashboard',
       },
-      { headers: captchaHeaders(captcha) }
+      { headers: captcha.headers }
     )
     setLoading(false)
     if (error) {
-      setResetCaptcha((n) => n + 1)
-      if (error.status === 429) setError('Too many attempts. Please wait a minute and try again.')
-      else if (error.code?.startsWith('USER_ALREADY_EXISTS')) setError('An account with this email already exists. Sign in instead.')
-      else setError('We could not create your account. Please check your details and try again.')
+      captcha.reset()
+      setError(authErrorMessage('sign-up', error))
       return
     }
     window.location.href = inviteHref ?? safeRedirect(redirectUrl)
@@ -92,8 +90,9 @@ export default function SignUpForm({
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 w-4 h-4 accent-[#7a5c24]" />
           <span>Send me the ALLIO Edit: hand-picked listings and private offers, weekly. You can change or stop this any time.</span>
         </label>
-        <Turnstile onToken={onToken} resetKey={resetCaptcha} />
-        <AuthSubmit loading={loading}>Create Account</AuthSubmit>
+        <Turnstile onToken={captcha.onToken} onStatus={captcha.onStatus} resetKey={captcha.resetKey} />
+        <CaptchaNotice notice={captcha.gate.notice} onRetry={captcha.reset} />
+        <AuthSubmit loading={loading} disabled={!captcha.gate.canSubmit} waitingLabel={captcha.gate.label}>Create Account</AuthSubmit>
       </form>
     </AuthShell>
   )

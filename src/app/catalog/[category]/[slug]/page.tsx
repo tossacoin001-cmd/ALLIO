@@ -21,6 +21,7 @@ import { findSubcategory } from '@/lib/taxonomy'
 import { priceCaption } from '@/lib/listing-views'
 import { OG, listingPreviewText } from '@/lib/og'
 import { prisma } from '@/lib/prisma'
+import { listingBadgesFor } from '@/lib/professionals-server'
 import { MapPin, Check, MessageCircle } from 'lucide-react'
 import OpenConcierge from '@/components/concierge/OpenConcierge'
 import type { Metadata } from 'next'
@@ -88,6 +89,8 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ ca
     ? await prisma.partnerProfile.findUnique({ where: { userId: listing.ownerId }, select: { brandName: true, logo: true } })
     : null
 
+  // What ALLIO checked about the people behind a service: only what is on record.
+  const badges = listing.category === 'private_services' ? await listingBadgesFor(listing.ownerId) : []
   const price = listing.price ? Number(listing.price) : null
   // Private Services show a starting price and the service they offer.
   const caption = priceCaption(listing.category, listing.subcategory, String(listing.mode))
@@ -187,6 +190,25 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ ca
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {badges.length > 0 && (
+            <div data-what-we-checked>
+              <h2 className="text-xl mb-5" style={{ fontFamily: 'var(--font-playfair)', color: '#14130f' }}>
+                What we checked
+              </h2>
+              <ul className="space-y-3">
+                {badges.map((b, i) => (
+                  <li key={i} className="py-3" style={{ borderBottom: '1px solid #d6cfbf' }}>
+                    <p className="text-sm font-medium" style={{ color: '#14130f', fontFamily: 'var(--font-inter)' }}>{b.firstName}</p>
+                    <p className="text-sm leading-relaxed" style={{ color: '#3a362d', fontFamily: 'var(--font-inter)' }}>{b.checks.join(' · ')}</p>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-xs leading-relaxed" style={{ color: '#5e584c', fontFamily: 'var(--font-inter)' }}>
+                These are the checks on record today. They help, and they are not a guarantee.
+              </p>
             </div>
           )}
 

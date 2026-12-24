@@ -6,6 +6,8 @@ import { AlertTriangle } from 'lucide-react'
 import AdminNavbar from '@/components/AdminNavbar'
 import BookingActions from '@/components/booking/BookingActions'
 import ConcernResolve from '@/components/booking/ConcernResolve'
+import NameProfessional from '@/components/booking/NameProfessional'
+import ArrivalControls from '@/components/booking/ArrivalControls'
 import { concernKind } from '@/lib/aftercare'
 import { claimWindowOpen } from '@/lib/refunds-server'
 import { requireStaff } from '@/lib/admin-auth'
@@ -29,6 +31,8 @@ const STATUS: Record<string, { text: string; color: string }> = {
 // Is a hold (e.g. a request waiting for the partner) still running?
 const stillHeld = (until: Date | null) => !!until && until.getTime() > Date.now()
 const hasEnded = (end: Date) => end.getTime() <= Date.now()
+// The arrival buttons stay for two hours after the end, so a check-out is never lost.
+const arrivalOpen = (end: Date) => end.getTime() + 2 * 3_600_000 > Date.now()
 const VIEWS = { upcoming: 'Upcoming', past: 'Past', attention: 'Needs attention', all: 'All' } as const
 
 export default async function AdminBookingsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
@@ -46,6 +50,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
     attention: { OR: [{ needsRefund: true }, { cautionStatus: 'claimed' }, { concerns: { some: { status: 'open' } } }] },
     all: {},
   }
+  const myPeople = isPartner ? await prisma.professional.findMany({ where: { partnerUserId: userId, status: 'verified' }, select: { id: true, name: true }, orderBy: { name: 'asc' } }) : []
   const [bookings, attention, refundsWaiting, openConcerns] = await Promise.all([
     prisma.booking.findMany({
       where: { ...scope, ...byView[view], ...(view === 'all' ? {} : { NOT: { status: 'expired' } }) },
@@ -53,6 +58,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
       take: 200,
       include: {
         listing: { select: { title: true, bookingSettings: { select: { requireGuestId: true } } } },
+        assignments: { where: { status: { in: ['proposed', 'confirmed'] } }, select: { status: true, professional: { select: { name: true } } } },
         // Guest concerns are for ALLIO's team only, never the partner.
         concerns: isPartner ? false : { orderBy: { createdAt: 'asc' } },
       },
@@ -164,6 +170,16 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
                         {b.guests ? ` · ${b.guests} guest${b.guests === 1 ? '' : 's'}` : ''}
                       </p>
                     )}
+                    {isPartner && b.unit === 'session' && b.status === 'confirmed' && arrivalOpen(b.endDate) && <ArrivalControls bookingId={b.id} />}
+                    {b.unit === 'session' && ['requested', 'pending_payment', 'confirmed'].includes(b.status) && !hasEnded(b.endDate) &&
+                      (isPartner ? (
+                        <NameProfessional bookingId={b.id} professionals={myPeople} />
+                      ) : (
+                        <p className="text-xs mt-1" style={{ color: '#3a362d', fontFamily: 'var(--font-inter)' }} data-who>
+                          Who is coming: {b.assignments.find((a) => a.status === 'confirmed')?.professional.name ?? 'nobody named yet'}
+                          {b.assignments.find((a) => a.status === 'proposed') ? ` (change proposed: ${b.assignments.find((a) => a.status === 'proposed')?.professional.name})` : ''}
+                        </p>
+                      ))}
                     <p className="text-xs mt-1 break-all" style={{ color: '#5e584c', fontFamily: 'var(--font-inter)' }}>
                       {b.guestName} · {b.guestEmail}
                       {b.guestPhone ? ` · ${b.guestPhone}` : ''} · {b.reference}

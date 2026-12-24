@@ -616,6 +616,54 @@ model PartnerDocument {
   @@index([applicationId])
 }
 
+// One named person who may come to a client on a partner's behalf (a chef, a
+// therapist, a barber). A solo professional is a partner with one record.
+// status: invited, pending, needs_review, verified, expired, suspended or
+// rejected (see src/lib/professionals.ts). Only the server changes it, and
+// only an ALLIO reviewer can set verified.
+model Professional {
+  id            String   @id @default(uuid())
+  partnerUserId String
+  name          String
+  phone         String?
+  services      String[]
+  status        String   @default("invited")
+  statusReason  String?
+  submittedAt   DateTime?
+  reviewedById  String?
+  reviewedAt    DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  documents   ProfessionalDocument[]
+  assignments BookingAssignment[]
+
+  @@index([partnerUserId])
+  @@index([status])
+}
+
+// A document for one professional: government ID, photo, police character
+// certificate, training certificate. Kept privately, never linked publicly.
+// A newer upload of the same kind replaces the older one for every check.
+model ProfessionalDocument {
+  id             String       @id @default(uuid())
+  professionalId String
+  professional   Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  kind           String
+  fileName       String
+  contentType    String
+  size           Int
+  storage        String
+  blobPathname   String?
+  data           Bytes?
+  issuedAt       DateTime?
+  expiresAt      DateTime?
+  status         String       @default("pending")
+  createdAt      DateTime     @default(now())
+
+  @@index([professionalId])
+}
+
 // A partner's signature on one version of one agreement. Keeps the exact
 // text that was signed (content: the JSON string, byte for byte) and its
 // SHA-256 (contentHash), so anyone can re-hash content and prove it is
@@ -715,6 +763,14 @@ model Booking {
   // When the "your session is coming up" reminder went out (once).
   remindedAt         DateTime?
   concerns           BookingConcern[]
+  // Who is coming (T-033): the booker is guestName; the person receiving the
+  // service and an on-site contact (a doorman, a family member) are kept apart.
+  recipientName      String?
+  recipientPhone     String?
+  onsiteName         String?
+  onsitePhone        String?
+  assignments        BookingAssignment[]
+  arrivalPasses      ArrivalPass[]
   // Caution deposit after check-out: held -> claimed (partner reports
   // damage within 48h) -> refund queued / kept (in part)
   cautionStatus      String             @default("held")
@@ -835,4 +891,50 @@ model BookingConcern {
 
   @@index([status, createdAt])
   @@index([bookingId])
+}
+
+// Who is named to come to a session booking (T-033). One confirmed row at a
+// time per booking; a change is a proposed row the customer approves or
+// declines. History is kept: replaced and cancelled rows stay.
+// status: proposed, confirmed, en_route, arrived, started, completed,
+// replaced or cancelled (see src/lib/assignments.ts).
+model BookingAssignment {
+  id             String       @id @default(uuid())
+  bookingId      String
+  booking        Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  professionalId String
+  professional   Professional @relation(fields: [professionalId], references: [id])
+  status         String       @default("proposed")
+  proposedById   String
+  decidedById    String?
+  decidedAt      DateTime?
+  reason         String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  passes         ArrivalPass[]
+
+  @@index([bookingId, status])
+  @@index([professionalId, status])
+}
+
+// The Arrival Pass (T-035). The six digit code is worked out from a server
+// secret and this row's id, so it is never stored: no column here holds it.
+model ArrivalPass {
+  id           String            @id @default(uuid())
+  bookingId    String
+  booking      Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  assignmentId String
+  assignment   BookingAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  // waiting -> used | locked | void
+  status       String            @default("waiting")
+  attempts     Int               @default(0)
+  reason       String?
+  usedAt       DateTime?
+  usedBy       String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([bookingId, status])
+  @@index([assignmentId, status])
 }

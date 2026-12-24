@@ -107,6 +107,7 @@ export async function notifyConcern(concernId: string) {
       reason: 'You receive this because you handle bookings on ALLIO.',
     })
   }
+  if (c.kind === 'code_lockout') return // raised by the system about the professional; the guest is not the reporter
   await send(full.guestEmail, full.userId, 'booking_concern_received', `We’ve received your report (${full.reference})`, {
     preheader: 'Our team will be in touch shortly.',
     eyebrow: 'Report received',
