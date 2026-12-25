@@ -110,7 +110,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
         )}
         {openConcerns > 0 && (
           <Link href="/admin/bookings?view=attention" className="flex items-center gap-2 p-4 text-sm" style={{ background: 'rgba(138,59,46,0.08)', border: '1px solid rgba(138,59,46,0.4)', color: '#8a3b2e', fontFamily: 'var(--font-inter)' }}>
-            <AlertTriangle size={16} /> {openConcerns} open concern{openConcerns === 1 ? '' : 's'} from guests. Open them.
+            <AlertTriangle size={16} /> {openConcerns} open concern{openConcerns === 1 ? '' : 's'} from guests or partners. Open them.
           </Link>
         )}
         {refundsWaiting > 0 && (

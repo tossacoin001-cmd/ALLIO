@@ -158,13 +158,13 @@ for (const [label, w] of [['phone', 390], ['desktop', 1280]]) {
   check(`${label}: nothing is shared until they agree`, (await q(`select count(*)::int n from "BookingMessage" where "bookingId"=$1 and kind='location'`, [bk.id]))[0].n === 0)
   await clickIn(C, 'Share once')
   check(`${label}: the pin appears with a map link`, await waitFor(`[...document.querySelectorAll('${C} a')].some((a) => a.href.startsWith('https://www.google.com/maps/') && /noopener/.test(a.rel) && a.target === '_blank')`, 12000), await inText(C))
-  await ev(`document.querySelector('${C}').scrollIntoView()`); await shot(`messages-customer-${label}.jpg`)
+  await ev(`document.querySelector('${C}').scrollIntoView({ behavior: 'instant', block: 'center' })`); await sleep(400); await shot(`messages-customer-${label}.jpg`)
 
   console.log(' The partner')
   await signInAs(partner)
   await load('/admin/bookings')
   const P = `[data-messages="${bk.id}"]`
-  check(`${label}: the booking shows unread messages`, await waitFor(`/Messages/.test(document.querySelector('[data-open-messages="${bk.id}"]')?.innerText ?? '') && /new/i.test(document.querySelector('[data-open-messages="${bk.id}"]').innerText)`), await ev(`document.querySelector('[data-open-messages]')?.innerText`))
+  check(`${label}: the booking shows unread messages`, await waitFor(`/messages/i.test(document.querySelector('[data-open-messages="${bk.id}"]')?.innerText ?? '') && /3 new/i.test(document.querySelector('[data-open-messages="${bk.id}"]').innerText)`), await ev(`document.querySelector('[data-open-messages="${bk.id}"]')?.innerText`))
   await ev(`document.querySelector('[data-open-messages="${bk.id}"]').click()`)
   check(`${label}: opening it shows the thread`, await waitFor(`/side gate/.test(document.querySelector('${P}')?.innerText ?? '')`), await inText(P))
   await setArea(`${P} [name=message]`, 'Thank you, two minutes away')
@@ -172,7 +172,7 @@ for (const [label, w] of [['phone', 390], ['desktop', 1280]]) {
   check(`${label}: the partner can answer`, await waitFor(`/two minutes/.test(document.querySelector('${P}').innerText) && document.querySelector('${P} [name=message]').value === ''`))
   check(`${label}: controls are at least 44px tall`, (await tooSmall(P)) === '', await tooSmall(P))
   check(`${label}: nothing runs off the side`, await fits())
-  await ev(`document.querySelector('${P}').scrollIntoView()`); await shot(`messages-partner-${label}.jpg`)
+  await ev(`document.querySelector('${P}').scrollIntoView({ behavior: 'instant', block: 'center' })`); await sleep(400); await shot(`messages-partner-${label}.jpg`)
 
   console.log(' Reporting')
   await signInAs(customer)
@@ -197,7 +197,7 @@ for (const [label, w] of [['phone', 390], ['desktop', 1280]]) {
   check(`${label}: with a reason the thread opens`, await waitFor(`/side gate/.test(document.querySelector('${S}').innerText)`), await inText(S))
   check(`${label}: staff cannot write in it`, await ev(`!document.querySelector('${S} [name=message]')`))
   check(`${label}: nothing runs off the side`, await fits())
-  await ev(`document.querySelector('${S}').scrollIntoView()`); await shot(`messages-staff-${label}.jpg`)
+  await ev(`document.querySelector('${S}').scrollIntoView({ behavior: 'instant', block: 'center' })`); await sleep(400); await shot(`messages-staff-${label}.jpg`)
 }
 ws.close(); chrome.kill(); await db.end()
 console.log(`${pass} passed, ${fail} failed`)
