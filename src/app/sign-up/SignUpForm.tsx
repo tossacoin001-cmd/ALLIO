@@ -91,7 +91,7 @@ export default function SignUpForm({
           <span>Send me the ALLIO Edit: hand-picked listings and private offers, weekly. You can change or stop this any time.</span>
         </label>
         <Turnstile onToken={captcha.onToken} onStatus={captcha.onStatus} resetKey={captcha.resetKey} />
-        <CaptchaNotice notice={captcha.gate.notice} onRetry={captcha.reset} />
+        <CaptchaNotice gate={captcha.gate} onRetry={captcha.reset} />
         <AuthSubmit loading={loading} disabled={!captcha.gate.canSubmit} waitingLabel={captcha.gate.label}>Create Account</AuthSubmit>
       </form>
     </AuthShell>

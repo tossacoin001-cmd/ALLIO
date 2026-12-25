@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Script from 'next/script'
-import { captchaGate, type CaptchaStatus } from '@/lib/auth-errors'
+import { MAX_LOAD_FAILURES, captchaErrorIsFinal, captchaGate, captchaPhase, type CaptchaGate, type CaptchaStatus } from '@/lib/auth-errors'
+import { fetchRetry } from '@/lib/fetch-retry'
 
 declare global {
   interface Window {
@@ -14,99 +14,138 @@ declare global {
   }
 }
 
-// One lookup per page load, shared by every form on it.
+// One lookup per page load, shared by every form on it. Null means no check is
+// set up; a lookup that cannot get through throws, and is asked again next time.
 let keyRequest: Promise<string | null> | null = null
 function loadSiteKey(): Promise<string | null> {
-  keyRequest ??= fetch('/api/turnstile-config', { cache: 'no-store' })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((d: { siteKey?: string | null } | null) => d?.siteKey ?? null)
-    .catch(() => {
+  keyRequest ??= fetchRetry('/api/turnstile-config', { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error('config'))))
+    .then((d: { siteKey?: string | null }) => d.siteKey ?? null)
+    .catch((e) => {
       keyRequest = null
-      return null
+      throw e
     })
   return keyRequest
 }
 
+// Cloudflare's script, once per page. A failed download can be asked for again.
+let scriptRequest: Promise<void> | null = null
+function loadScript(): Promise<void> {
+  if (window.turnstile) return Promise.resolve()
+  scriptRequest ??= new Promise<void>((resolve, reject) => {
+    const el = document.createElement('script')
+    el.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+    el.async = true
+    const failed = () => {
+      el.remove()
+      scriptRequest = null
+      reject(new Error('script'))
+    }
+    // A blocker can answer with an empty file, which "loads" but does nothing.
+    el.onload = () => (window.turnstile ? resolve() : failed())
+    el.onerror = failed
+    document.head.appendChild(el)
+  })
+  return scriptRequest
+}
+const RELOAD_AFTER_MS = [1000, 3000, 6000]
+
 // Cloudflare Turnstile bot check. Renders nothing when no key is set (local
 // dev). The key comes from the server when the page opens, so it works however
 // it was named in the host settings, and it shows only when the secret that
-// checks it exists too.
+// checks it exists too. A new resetKey starts the whole check again.
 export default function Turnstile({ onToken, onStatus, resetKey }: { onToken: (token: string | null) => void; onStatus?: (status: CaptchaStatus) => void; resetKey?: number }) {
   const ref = useRef<HTMLDivElement>(null)
-  const widgetId = useRef<string | null>(null)
-  const [siteKey, setSiteKey] = useState<string | null>(null)
+  const [shown, setShown] = useState(false)
 
   useEffect(() => {
     let live = true
-    void loadSiteKey().then((k) => {
-      if (!live) return
-      setSiteKey(k)
-      if (!k) onStatus?.('off')
-    })
-    return () => {
-      live = false
+    let widget: string | null = null
+    let started = Date.now()
+    let loadFailures = 0
+    let checkErrors = 0
+    // Set once the outcome is known (passed, waiting for a tick, or hopeless).
+    let settled = false
+
+    const report = () => {
+      if (!live || settled) return
+      const phase = captchaPhase({ elapsedMs: Date.now() - started, loadFailures, checkErrors })
+      // A download that never answered is dropped, so "Try again" starts a new one.
+      if (phase === 'failed' && !window.turnstile) scriptRequest = null
+      onStatus?.(phase)
     }
-  }, [onStatus])
+    const settle = (status: CaptchaStatus) => {
+      settled = true
+      onStatus?.(status)
+    }
+    const restart = () => {
+      settled = false
+      started = Date.now()
+      checkErrors = 0
+      report()
+    }
+    const clock = window.setInterval(report, 1000)
 
-  useEffect(() => {
-    if (!siteKey) return
-    let cancelled = false
-    onStatus?.('loading')
-    // If no token arrives (script blocked, network down) say so instead of leaving the button dead.
-    const giveUp = window.setTimeout(() => onStatus?.('failed'), 30_000)
-    const done = () => window.clearTimeout(giveUp)
-
-    // The script loads asynchronously; poll until window.turnstile exists.
-    const poll = window.setInterval(mount, 250)
-    function mount() {
-      if (cancelled || !ref.current || !window.turnstile || widgetId.current) return
-      window.clearInterval(poll)
-      widgetId.current = window.turnstile.render(ref.current, {
+    async function run() {
+      let siteKey: string | null
+      try {
+        siteKey = await loadSiteKey()
+      } catch {
+        if (live) settle('failed')
+        return
+      }
+      if (!live) return
+      if (!siteKey) return settle('off')
+      setShown(true)
+      while (live && !window.turnstile) {
+        try {
+          await loadScript()
+        } catch {
+          loadFailures++
+          report()
+          if (loadFailures >= MAX_LOAD_FAILURES) return
+          await new Promise((r) => setTimeout(r, RELOAD_AFTER_MS[loadFailures - 1]))
+        }
+      }
+      if (!live || !ref.current || !window.turnstile) return
+      widget = window.turnstile.render(ref.current, {
         sitekey: siteKey,
         theme: 'auto',
         callback: (token: string) => {
-          done()
           onToken(token)
-          onStatus?.('ready')
+          settle('ready')
         },
         // A token runs out after a few minutes; the widget fetches a new one by itself.
         'expired-callback': () => {
           onToken(null)
-          onStatus?.('loading')
+          restart()
         },
-        'error-callback': () => {
+        'before-interactive-callback': () => settle('action'),
+        'after-interactive-callback': restart,
+        // Cloudflare tries again by itself, so one error is not the end.
+        'error-callback': (code: unknown) => {
           onToken(null)
-          onStatus?.('failed')
+          if (captchaErrorIsFinal(code)) settle('failed')
+          else {
+            settled = false
+            checkErrors++
+            report()
+          }
+          return true
         },
-        'unsupported-callback': () => onStatus?.('failed'),
+        'unsupported-callback': () => settle('failed'),
       })
     }
-    mount()
+    report()
+    void run()
     return () => {
-      cancelled = true
-      done()
-      window.clearInterval(poll)
-      if (widgetId.current && window.turnstile) window.turnstile.remove(widgetId.current)
-      widgetId.current = null
+      live = false
+      window.clearInterval(clock)
+      if (widget && window.turnstile) window.turnstile.remove(widget)
     }
-  }, [siteKey, onToken, onStatus])
+  }, [onToken, onStatus, resetKey])
 
-  // A token is single-use, after a failed submit the widget must issue a new one.
-  useEffect(() => {
-    if (resetKey && widgetId.current && window.turnstile) {
-      window.turnstile.reset(widgetId.current)
-      onToken(null)
-      onStatus?.('loading')
-    }
-  }, [resetKey, onToken, onStatus])
-
-  if (!siteKey) return null
-  return (
-    <>
-      <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onError={() => onStatus?.('failed')} />
-      <div ref={ref} data-turnstile className="flex justify-center" />
-    </>
-  )
+  return <div ref={ref} data-turnstile className="flex justify-center" hidden={!shown} />
 }
 
 export function captchaHeaders(token: string | null): Record<string, string> | undefined {
@@ -130,8 +169,16 @@ export function useCaptcha() {
   return { token, status, resetKey, onToken, onStatus, reset, gate: captchaGate(status), headers: captchaHeaders(token) }
 }
 
-export function CaptchaNotice({ notice, onRetry }: { notice: string | null; onRetry: () => void }) {
+export function CaptchaNotice({ gate: { notice, canRetry }, onRetry }: { gate: CaptchaGate; onRetry: () => void }) {
   if (!notice) return null
+  // Still running: a quiet line, not a warning box.
+  if (!canRetry) {
+    return (
+      <p role="status" className="text-sm text-center" style={{ color: '#5e584c', fontFamily: 'var(--font-inter)' }} data-captcha-notice>
+        {notice}
+      </p>
+    )
+  }
   return (
     <div role="status" className="space-y-2 text-sm px-4 py-3" style={{ background: 'rgba(122,92,36,0.08)', border: '1px solid rgba(122,92,36,0.35)', color: '#7a5c24', fontFamily: 'var(--font-inter)' }} data-captcha-notice>
       <p>{notice}</p>

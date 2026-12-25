@@ -6,7 +6,7 @@
 // 2. Its script drops once: it is fetched again, and "Try again" really tries again.
 // 3. The free-days request drops: asked again; if it keeps failing we say so,
 //    instead of showing the month as fully booked.
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -25,6 +25,7 @@ let pass = 0, fail = 0
 const check = (n, ok, x = '') => (ok ? (pass++, console.log(`  PASS ${n}`)) : (fail++, console.log(`  FAIL ${n} ${typeof x === 'string' ? x : JSON.stringify(x).slice(0, 300)}`)))
 
 // --- the site, with the human check on ---------------------------------------------
+if (await fetch(BASE + '/api/health').then(() => true, () => false)) { console.log(`Port ${PORT} is already in use: stop the old server first.`); process.exit(1) }
 let serverLog = ''
 const server = spawn('npx', ['next', 'start', '-p', String(PORT)], {
   shell: true,
@@ -39,7 +40,7 @@ const server = spawn('npx', ['next', 'start', '-p', String(PORT)], {
 server.stdout.on('data', (d) => (serverLog += d))
 server.stderr.on('data', (d) => (serverLog += d))
 for (let i = 0; i < 120; i++) { try { if ((await fetch(BASE + '/api/turnstile-config')).ok) break } catch {} await sleep(1000) }
-const stop = () => { try { spawn('powershell', ['-NoProfile', '-Command', `Get-NetTCPConnection -LocalPort ${PORT} -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }`], { stdio: 'ignore' }) } catch {} }
+const stop = () => { try { spawnSync('powershell', ['-NoProfile', '-Command', `Get-NetTCPConnection -LocalPort ${PORT} -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }`], { stdio: 'ignore' }) } catch {} }
 process.on('exit', stop)
 
 const type = (sel, value) => ev(`(() => { const i = document.querySelector(${JSON.stringify(sel)}); if (!i) return false; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event('input', { bubbles: true })); return true })()`)
@@ -53,6 +54,8 @@ const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.
 const ev = async (x) => (await send('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true })).result?.result?.value
 const shot = async (n) => writeFileSync(join(OUT, n), Buffer.from((await send('Page.captureScreenshot', { format: 'jpeg', quality: 60 })).result.data, 'base64'))
 await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable')
+// A cached copy of Cloudflare's script would slip past the blocking below.
+await send('Network.setCacheDisabled', { cacheDisabled: true })
 const size = (width, height = 900) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 })
 async function load(path) { await send('Page.navigate', { url: 'about:blank' }); await sleep(100); await send('Page.navigate', { url: BASE + path }); for (let i = 0; i < 200; i++) { await sleep(250); if ((await ev('document.readyState')) === 'complete') break } await sleep(500) }
 const waitFor = async (expr, ms = 20000) => { for (let i = 0; i < ms / 250; i++) { if (await ev(expr)) return true; await sleep(250) } return false }
@@ -73,6 +76,8 @@ await q(`insert into "BookingSettings" ("listingId",enabled,unit,rate,"workingHo
 await q(`insert into "ServicePackage" (id,"listingId",name,"durationMinutes",pricing,price,"updatedAt") values (gen_random_uuid(),$1,'Classic cut',60,'fixed',45000,now())`, [listingId])
 
 const CF = '*challenges.cloudflare.com/turnstile*', DAYS = '*/sessions?package=*'
+const [ly, lm] = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }).split('-').map(Number)
+const NEXT = lm === 12 ? `${ly + 1}-01` : `${ly}-${String(lm + 1).padStart(2, '0')}`
 const freeDay = `[...document.querySelectorAll('[data-day]')].some((b) => !b.disabled)`
 
 for (const [label, w] of [['phone', 390], ['desktop', 1280]]) {
@@ -113,13 +118,14 @@ for (const [label, w] of [['phone', 390], ['desktop', 1280]]) {
   await load('/sign-in')
   check(`${label}, blocked: in the end it says so and offers another go`, await waitFor(`!!document.querySelector('[data-captcha-notice] button')`, 30000), (await text()).slice(0, 400))
   drops = 0
-  await click('/try again/i')
-  check(`${label}, blocked then fine: "Try again" gets them in`, await waitFor(ready, 20000), await ev(`${btn}?.outerHTML.slice(0, 200)`))
+  const pressed = await click('/try again/i')
+  check(`${label}, blocked then fine: "Try again" gets them in`, pressed && await waitFor(ready, 20000), await ev(`${btn}?.outerHTML.slice(0, 200)`))
   await send('Fetch.disable'); onPaused = null
 
   console.log(' The free-days request')
   let bad = 1
-  onPaused = (p) => { if (bad > 0) { bad--; send('Fetch.failRequest', { requestId: p.requestId, errorReason: 'ConnectionReset' }) } else send('Fetch.continueRequest', { requestId: p.requestId }) }
+  // Only next month's request is dropped: that is the month on screen.
+  onPaused = (p) => { if (bad > 0 && p.request.url.includes(`from=${NEXT}`)) { bad--; send('Fetch.failRequest', { requestId: p.requestId, errorReason: 'ConnectionReset' }) } else send('Fetch.continueRequest', { requestId: p.requestId }) }
   await send('Fetch.enable', { patterns: [{ urlPattern: DAYS }] })
   // Next month, so there are always free days whatever today is.
   const open = async () => { await load(`/catalog/private-services/${slug}`); await waitFor(`!!document.querySelector('[data-session-panel] button[aria-label="Next month"]')`, 15000); await ev(`document.querySelector('[data-session-panel] button[aria-label="Next month"]').click()`) }

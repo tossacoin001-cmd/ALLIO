@@ -66,7 +66,7 @@ export default function SignInForm({ redirectUrl }: { redirectUrl: string | null
           </Link>
         </div>
         <Turnstile onToken={captcha.onToken} onStatus={captcha.onStatus} resetKey={captcha.resetKey} />
-        <CaptchaNotice notice={captcha.gate.notice} onRetry={captcha.reset} />
+        <CaptchaNotice gate={captcha.gate} onRetry={captcha.reset} />
         <AuthSubmit loading={loading} disabled={!captcha.gate.canSubmit} waitingLabel={captcha.gate.label}>Sign In</AuthSubmit>
       </form>
     </AuthShell>
