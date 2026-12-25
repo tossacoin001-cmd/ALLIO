@@ -19,7 +19,8 @@
     "assignments-unit",
     "arrival-unit",
     "auth-errors-unit",
-    "slow-network-unit"
+    "slow-network-unit",
+    "messages-unit"
   ],
   "e2e": [
     "phase-a-e2e",
@@ -54,7 +55,8 @@
     "install-app-e2e",
     "professionals-e2e",
     "assignments-e2e",
-    "arrival-e2e"
+    "arrival-e2e",
+    "messages-e2e"
   ],
   "ui": [
     "phase-a-ui",
@@ -83,6 +85,7 @@
     "assignments-ui",
     "arrival-ui",
     "auth-captcha-ui",
-    "slow-network-ui"
+    "slow-network-ui",
+    "messages-ui"
   ]
 }

@@ -771,6 +771,8 @@ model Booking {
   onsitePhone        String?
   assignments        BookingAssignment[]
   arrivalPasses      ArrivalPass[]
+  messages           BookingMessage[]
+  threadReads        BookingThreadRead[]
   // Caution deposit after check-out: held -> claimed (partner reports
   // damage within 48h) -> refund queued / kept (in part)
   cautionStatus      String             @default("held")
@@ -937,4 +939,38 @@ model ArrivalPass {
 
   @@index([bookingId, status])
   @@index([assignmentId, status])
+}
+
+// Booking messages (T-038): one thread per paid service booking, between the
+// booker and the listing's partner. ALLIO staff read it only with a logged reason.
+model BookingMessage {
+  id           String    @id @default(uuid())
+  bookingId    String
+  booking      Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  // text | location | system
+  kind         String    @default("text")
+  // customer | partner | system
+  side         String
+  authorId     String?
+  body         String    @default("")
+  lat          Float?
+  lng          Float?
+  // Chosen by the sender's screen, so a repeated send is saved once.
+  clientKey    String?
+  reportedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@unique([bookingId, authorId, clientKey])
+  @@index([bookingId, createdAt])
+}
+
+// When each person last read a thread, and was last emailed about it.
+model BookingThreadRead {
+  bookingId  String
+  booking    Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  userId     String
+  lastReadAt DateTime?
+  notifiedAt DateTime?
+
+  @@id([bookingId, userId])
 }

@@ -76,7 +76,7 @@ export class ConcernError extends Error {
 // A guest reports a problem: saved straight away; the alerts go out from
 // notifyConcern (run just after the response, so the guest never waits).
 export async function reportConcern(reference: string, userId: string, kind: string, message: string) {
-  const b = await prisma.booking.findUnique({ where: { reference }, select: { id: true, userId: true, _count: { select: { concerns: true } } } })
+  const b = await prisma.booking.findUnique({ where: { reference }, select: { id: true, userId: true, _count: { select: { concerns: { where: { kind: { not: 'message_report' } } } } } } })
   if (!b || b.userId !== userId) throw new ConcernError('Booking not found', 404)
   const invalid = validateConcern(kind, message)
   if (invalid) throw new ConcernError(invalid, 400)
@@ -93,21 +93,24 @@ export async function notifyConcern(concernId: string) {
   const k = concernKind(c.kind)!
   const message = c.message
   const full = await loadForEmail(c.bookingId)
+  const fromPartner = c.userId !== full.userId
+  const reporter = fromPartner ? 'The partner' : full.guestName
   const staff = await prisma.user.findMany({
     where: { OR: [{ role: 'admin' }, { role: 'team', permissions: { has: 'bookings' } }] },
     select: { id: true, email: true, name: true },
   })
   for (const u of staff) {
     await send(u.email, u.id, 'booking_concern', `${k.urgent ? 'URGENT: ' : ''}Concern about ${full.reference}: ${k.label}`, {
-      preheader: `${full.guestName}: ${message.trim().slice(0, 90)}`,
-      eyebrow: k.urgent ? 'Urgent concern' : 'Guest concern',
-      greeting: `${k.urgent ? 'Please act now' : 'A guest needs help'}, ${fname(u.name)}`,
-      intro: `${full.guestName} reported “${k.label}” on ${full.listing.title}: “${message.trim().slice(0, 600)}”${k.urgent ? ' Contact the guest straight away.' : ''}`,
+      preheader: `${reporter}: ${message.trim().slice(0, 90)}`,
+      eyebrow: k.urgent ? 'Urgent concern' : fromPartner ? 'Partner report' : 'Guest concern',
+      greeting: `${k.urgent ? 'Please act now' : fromPartner ? 'A partner needs help' : 'A guest needs help'}, ${fname(u.name)}`,
+      intro: `${reporter} reported “${k.label}” on ${full.listing.title}: “${message.trim().slice(0, 600)}”${k.urgent ? ' Contact the guest straight away.' : ''}`,
       blocks: [...summary(full, true), { type: 'paragraph', text: `Guest: ${full.guestName}, ${full.guestEmail}${full.guestPhone ? `, ${full.guestPhone}` : ''}. Paid ${naira(Number(full.amountDue))}.` }, { type: 'cta', label: 'Open needs attention', url: `${getAppUrl()}/admin/bookings?view=attention` }],
       reason: 'You receive this because you handle bookings on ALLIO.',
     })
   }
-  if (c.kind === 'code_lockout') return // raised by the system about the professional; the guest is not the reporter
+  // The guest is not the reporter: a system lockout, or a partner's report (which the guest must not learn of).
+  if (c.kind === 'code_lockout' || fromPartner) return
   await send(full.guestEmail, full.userId, 'booking_concern_received', `We’ve received your report (${full.reference})`, {
     preheader: 'Our team will be in touch shortly.',
     eyebrow: 'Report received',

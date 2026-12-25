@@ -25,6 +25,7 @@ export const MAX_CONCERNS_PER_BOOKING = 5
 export const SYSTEM_CONCERN_KINDS = [
   { key: 'wrong_person', label: 'Guest says this is not the assigned person', urgent: true },
   { key: 'code_lockout', label: 'Arrival code locked after wrong tries', urgent: true },
+  { key: 'message_report', label: 'Booking message reported', urgent: false },
 ] as const
 
 export const concernKind = (key: string): { key: string; label: string; urgent: boolean } | undefined =>
