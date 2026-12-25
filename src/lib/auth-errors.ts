@@ -45,13 +45,39 @@ export function authErrorMessage(action: AuthAction, err: Err): string {
   }
 }
 
-export type CaptchaStatus = 'off' | 'loading' | 'ready' | 'failed'
+// 'slow': still running, just taking its time. 'action': Cloudflare wants a tick.
+export type CaptchaStatus = 'off' | 'loading' | 'slow' | 'action' | 'ready' | 'failed'
+
+const SLOW_AFTER_MS = 12_000
+const GIVE_UP_AFTER_MS = 120_000
+export const MAX_LOAD_FAILURES = 4
+const MAX_CHECK_ERRORS = 5
+
+// Where a check that has not passed yet stands. Slow is not failed: on a slow
+// connection or a busy computer it often passes after a minute.
+export function captchaPhase(a: { elapsedMs: number; loadFailures: number; checkErrors: number }): 'loading' | 'slow' | 'failed' {
+  if (a.loadFailures >= MAX_LOAD_FAILURES || a.checkErrors >= MAX_CHECK_ERRORS || a.elapsedMs >= GIVE_UP_AFTER_MS) return 'failed'
+  return a.elapsedMs >= SLOW_AFTER_MS ? 'slow' : 'loading'
+}
+
+// Cloudflare error codes that waiting cannot fix (wrong key or address,
+// unsupported browser). Everything else it retries by itself.
+export const captchaErrorIsFinal = (code: unknown): boolean => /^(110[1245]\d\d|4000[27]0)$/.test(String(code ?? ''))
+
+export type CaptchaGate = { canSubmit: boolean; label: string | null; notice: string | null; canRetry: boolean }
 
 // Whether the submit button may be pressed, and what to tell the person.
-export function captchaGate(status: CaptchaStatus): { canSubmit: boolean; label: string | null; notice: string | null } {
-  if (status === 'loading') return { canSubmit: false, label: 'Checking…', notice: null }
-  if (status === 'failed') {
-    return { canSubmit: false, label: 'Security check needed', notice: 'The security check could not load. Reload the page, turn off content blockers, or try another browser or network. You can also message us and we will help you in.' }
+export function captchaGate(status: CaptchaStatus): CaptchaGate {
+  switch (status) {
+    case 'loading':
+      return { canSubmit: false, label: 'Checking…', notice: null, canRetry: false }
+    case 'slow':
+      return { canSubmit: false, label: 'Checking…', notice: 'Still checking your connection. This can take a little longer on a slow network. You can fill in your details while you wait.', canRetry: false }
+    case 'action':
+      return { canSubmit: false, label: 'One quick tick', notice: 'Please tick the box above to continue.', canRetry: false }
+    case 'failed':
+      return { canSubmit: false, label: 'Security check needed', notice: 'We could not finish the security check. Please try again. If it keeps happening, reload the page or try another browser, or message us and we will help you in.', canRetry: true }
+    default:
+      return { canSubmit: true, label: null, notice: null, canRetry: false }
   }
-  return { canSubmit: true, label: null, notice: null }
 }

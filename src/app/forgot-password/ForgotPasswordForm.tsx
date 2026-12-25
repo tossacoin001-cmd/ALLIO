@@ -51,7 +51,7 @@ export default function ForgotPasswordForm() {
           <AuthError message={error} />
           <AuthField label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           <Turnstile onToken={captcha.onToken} onStatus={captcha.onStatus} resetKey={captcha.resetKey} />
-          <CaptchaNotice notice={captcha.gate.notice} onRetry={captcha.reset} />
+          <CaptchaNotice gate={captcha.gate} onRetry={captcha.reset} />
           <AuthSubmit loading={loading} disabled={!captcha.gate.canSubmit} waitingLabel={captcha.gate.label}>Send Reset Link</AuthSubmit>
         </form>
       )}

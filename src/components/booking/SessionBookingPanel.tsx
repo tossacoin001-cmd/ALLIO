@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { CalendarCheck2, ChevronLeft, ChevronRight, Loader2, Minus, Plus, ShieldCheck } from 'lucide-react'
 import { useSession } from '@/lib/auth-client'
+import { fetchRetry } from '@/lib/fetch-retry'
 import { useCurrency } from '@/components/CurrencyProvider'
 import { BOOKING_WINDOW_DAYS, addDays, isDay, lagosToday, naira, toDate, toDay } from '@/lib/booking'
 import { durationLabel, sessionQuote, type AreaFee, type ServicePackage } from '@/lib/sessions'
@@ -76,6 +77,7 @@ export default function SessionBookingPanel({ listingId }: { listingId: string }
   const [notes, setNotes] = useState(() => readDraft(draftKey).notes)
   const [view, setView] = useState(() => monthStart(isDay(search.get('date')) ? search.get('date')! : lagosToday()))
   const [days, setDays] = useState<{ key: string; days: Record<string, string[]> } | null>(null)
+  const [daysFailed, setDaysFailed] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState<string | null>(null)
   // The guest's own ALLIO stays on the chosen day (for the address).
@@ -89,7 +91,7 @@ export default function SessionBookingPanel({ listingId }: { listingId: string }
 
   useEffect(() => {
     let cancelled = false
-    fetch(`/api/listings/${listingId}/sessions`, { cache: 'no-store' })
+    fetchRetry(`/api/listings/${listingId}/sessions`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
       .then((d: { info: Info }) => {
         if (cancelled) return
@@ -116,14 +118,16 @@ export default function SessionBookingPanel({ listingId }: { listingId: string }
   const to = monthEnd(view) > latest ? latest : monthEnd(view)
   const daysKey = pkg && from <= to ? `${pkg.id}|${from}|${to}|${attempt}` : null
   const monthDaysFree = days && days.key === daysKey ? days.days : null
+  // Not knowing the free days is not the same as having none.
+  const daysError = !!daysKey && daysFailed === daysKey
   useEffect(() => {
     if (!daysKey) return
     let cancelled = false
     const [p, f, t] = daysKey.split('|')
-    fetch(`/api/listings/${listingId}/sessions?package=${p}&from=${f}&to=${t}`, { cache: 'no-store' })
+    fetchRetry(`/api/listings/${listingId}/sessions?package=${p}&from=${f}&to=${t}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
       .then((d: { days: Record<string, string[]> }) => !cancelled && setDays({ key: daysKey, days: d.days }))
-      .catch(() => !cancelled && setDays({ key: daysKey, days: {} }))
+      .catch(() => !cancelled && setDaysFailed(daysKey))
     return () => {
       cancelled = true
     }
@@ -330,7 +334,7 @@ export default function SessionBookingPanel({ listingId }: { listingId: string }
                     data-day={d}
                     disabled={!free}
                     aria-pressed={on}
-                    aria-label={`${longLabel(d)}${free ? '' : ', unavailable'}`}
+                    aria-label={`${longLabel(d)}${free || !monthDaysFree ? '' : ', unavailable'}`}
                     onClick={() => {
                       setDate(d)
                       setTime(null)
@@ -341,7 +345,7 @@ export default function SessionBookingPanel({ listingId }: { listingId: string }
                       background: on ? '#14130f' : 'transparent',
                       color: on ? '#f4f0e8' : free ? '#14130f' : '#4a4f45',
                       border: `1px solid ${on ? '#14130f' : free ? '#d6cfbf' : 'transparent'}`,
-                      textDecoration: free ? 'none' : 'line-through',
+                      textDecoration: free || !monthDaysFree ? 'none' : 'line-through',
                     }}
                   >
                     {Number(d.slice(8))}
@@ -349,7 +353,15 @@ export default function SessionBookingPanel({ listingId }: { listingId: string }
                 )
               })}
             </div>
-            {!monthDaysFree && (
+            {daysError && (
+              <div className="mt-2 text-xs" role="status" style={text} data-days-error>
+                <p>We couldn&apos;t load the free days just now. Your connection may be slow.</p>
+                <button type="button" onClick={() => setAttempt((n) => n + 1)} className="min-h-11 underline" style={{ color: '#7a5c24' }}>
+                  Try again
+                </button>
+              </div>
+            )}
+            {!monthDaysFree && !daysError && (
               <p className="mt-2 flex items-center gap-2 text-xs" style={text}>
                 <Loader2 size={12} className="animate-spin" /> Checking free days…
               </p>
@@ -367,7 +379,9 @@ export default function SessionBookingPanel({ listingId }: { listingId: string }
               <p className={label} style={{ color: '#5e584c', fontFamily: 'var(--font-inter)' }}>
                 {longLabel(date)}: start time
               </p>
-              {slots === null ? (
+              {daysError ? (
+                <p className="text-xs" style={text}>Times will show once the free days load.</p>
+              ) : slots === null ? (
                 <p className="flex items-center gap-2 text-xs" style={text}>
                   <Loader2 size={12} className="animate-spin" /> Checking times…
                 </p>

@@ -9,7 +9,7 @@
 // blamed the password ("Email or password is incorrect") or said "Something
 // went wrong". A staff member locked out this way could not tell what was
 // wrong, and could not get back in.
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -28,6 +28,7 @@ let pass = 0, fail = 0
 const check = (n, ok, x = '') => (ok ? (pass++, console.log(`  PASS ${n}`)) : (fail++, console.log(`  FAIL ${n} ${typeof x === 'string' ? x : JSON.stringify(x).slice(0, 300)}`)))
 
 // --- the site, with the human check on ---------------------------------------------
+if (await fetch(BASE + '/api/health').then(() => true, () => false)) { console.log(`Port ${PORT} is already in use: stop the old server first.`); process.exit(1) }
 let serverLog = ''
 const server = spawn('npx', ['next', 'start', '-p', String(PORT)], {
   shell: true,
@@ -42,7 +43,7 @@ const server = spawn('npx', ['next', 'start', '-p', String(PORT)], {
 server.stdout.on('data', (d) => (serverLog += d))
 server.stderr.on('data', (d) => (serverLog += d))
 for (let i = 0; i < 120; i++) { try { if ((await fetch(BASE + '/api/turnstile-config')).ok) break } catch {} await sleep(1000) }
-const stop = () => { try { spawn('powershell', ['-NoProfile', '-Command', `Get-NetTCPConnection -LocalPort ${PORT} -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }`], { stdio: 'ignore' }) } catch {} }
+const stop = () => { try { spawnSync('powershell', ['-NoProfile', '-Command', `Get-NetTCPConnection -LocalPort ${PORT} -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }`], { stdio: 'ignore' }) } catch {} }
 process.on('exit', stop)
 
 const stamp = Date.now(), email = `lockout${stamp}@test.local`, oldPw = 'correct-horse-battery-9', newPw = 'brand-new-pass-7788'
