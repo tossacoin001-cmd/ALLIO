@@ -17,6 +17,7 @@ import PayNow from '@/components/booking/PayNow'
 import GuestIdUpload from '@/components/booking/GuestIdUpload'
 import ReportConcern from '@/components/booking/ReportConcern'
 import WhoIsComing from '@/components/booking/WhoIsComing'
+import BookingMessages from '@/components/booking/BookingMessages'
 import ArrivalPass from '@/components/booking/ArrivalPass'
 import { customerArrival } from '@/lib/arrival-server'
 import { SERVICE_GROUPS } from '@/lib/taxonomy'
@@ -247,6 +248,8 @@ export default async function BookingPage({ params }: { params: Promise<{ refere
         {isSession && b.userId === session.user.id && ['requested', 'pending_payment', 'confirmed'].includes(b.status) && (
           <WhoIsComing reference={b.reference} initialPeople={{ recipientName: b.recipientName ?? '', recipientPhone: b.recipientPhone ?? '', onsiteName: b.onsiteName ?? '', onsitePhone: b.onsitePhone ?? '' }} />
         )}
+
+        {isSession && b.userId === session.user.id && !!b.paidAt && <BookingMessages id={b.reference} api={`/api/bookings/${b.reference}/messages`} />}
 
         {/* Guest actions, one per line: cancel (with the refund) and report a concern. */}
         <div className="flex flex-col items-start gap-1">

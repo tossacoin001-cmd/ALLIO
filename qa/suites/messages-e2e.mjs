@@ -187,15 +187,19 @@ check('a person cannot write a system line', (await cust.req(`/api/bookings/${b1
 console.log('7. Emails say there is a message, never what it says')
 const b5 = await booking(L1, cust, { startH: 40 })
 const SECRET = `Flat 9, 12 Made-up Close ${stamp}`
-const before = (await mails(p1.email)).length
+// The email waits about 20 seconds, in case they are reading along.
+const about = async (ref) => (await mails(p1.email)).filter((m) => m.subject.includes(ref)).length
+const b7 = await booking(L1, cust, { startH: 44 })
+await say(cust, b7.ref, 'Read straight away'); await pthread(p1, b7.id)
 await say(cust, b5.ref, SECRET)
-check('the partner is emailed', await until(async () => (await mails(p1.email)).length === before + 1), String((await mails(p1.email)).length - before))
-await say(cust, b5.ref, 'And one more thing'); await new Promise((r) => setTimeout(r, 1500))
-check('a second unread message sends no second email', (await mails(p1.email)).length === before + 1)
+check('the partner is emailed', await until(async () => (await about(b5.ref)) === 1, 32000), String(await about(b5.ref)))
+check('someone reading along is not emailed', (await about(b7.ref)) === 0)
+await say(cust, b5.ref, 'And one more thing'); await new Promise((r) => setTimeout(r, 24000))
+check('a second unread message sends no second email', (await about(b5.ref)) === 1)
 check('the writer is not emailed about their own message', !(await mails(cust.email)).some((m) => m.subject.includes(b5.ref)))
 await pthread(p1, b5.id)
 await say(cust, b5.ref, 'Are you there?')
-check('once they have read it, a new message emails again', await until(async () => (await mails(p1.email)).length === before + 2))
+check('once they have read it, a new message emails again', await until(async () => (await about(b5.ref)) === 2, 32000))
 const dir = 'qa/mail', who = p1.email.replace(/[^a-z0-9]/gi, '_')
 const bodies = existsSync(dir) ? readdirSync(dir).filter((f) => f.includes(who)).map((f) => readFileSync(`${dir}/${f}`, 'utf8')).filter((x) => x.includes(b5.ref) && /new message/i.test(x)) : []
 check('the email has no message text and no address', bodies.length >= 1 && bodies.every((x) => !x.includes(SECRET) && !x.includes('Made-up Close') && !x.includes('one more thing')), String(bodies.length))

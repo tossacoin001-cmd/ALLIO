@@ -2,6 +2,7 @@
 // button, and support stepping in. The rules live in lib/arrival.ts.
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { postSystem } from '@/lib/messages-post'
 import { audit } from '@/lib/admin-auth'
 import { AssignmentError, loadPartnerBooking, present, proFields, type ProRow } from '@/lib/assignments-server'
 import { canTransitionAssignment } from '@/lib/assignments'
@@ -123,7 +124,7 @@ export async function partnerArrivalView(partnerId: string, bookingId: string, n
   }
 }
 
-type Act = { error: AssignmentError; audits?: [string, Record<string, unknown>][]; concernId?: string } | { ok: { progress: string }; audits: [string, Record<string, unknown>][]; concernId?: string }
+type Act = { error: AssignmentError; audits?: [string, Record<string, unknown>][]; concernId?: string } | { ok: { progress: string }; person: string; audits: [string, Record<string, unknown>][]; concernId?: string }
 
 export const ARRIVAL_ACTIONS = ['en_route', 'arrived', 'verify', 'check_out'] as const
 
@@ -146,7 +147,7 @@ export async function partnerArrive(partnerId: string, bookingId: string, action
     if (action === 'check_out') {
       if (a.status !== 'started' || !canTransitionAssignment('started', 'completed', 'partner')) return err('The session has not started yet, so there is nothing to check out of.', 409, 'wrong_state')
       await tx.bookingAssignment.update({ where: { id: a.id }, data: { status: 'completed' } })
-      return { ok: { progress: 'completed' }, audits: [['booking.arrival.completed', { assignmentId: a.id }]] }
+      return { ok: { progress: 'completed' }, person: a.professional.name, audits: [['booking.arrival.completed', { assignmentId: a.id }]] }
     }
 
     if (action === 'en_route' || action === 'arrived') {
@@ -155,7 +156,7 @@ export async function partnerArrive(partnerId: string, bookingId: string, action
       if (state === 'used') return err('The session has already started.', 409, 'used')
       if (!canTransitionAssignment(a.status, action, 'partner')) return err(action === 'en_route' ? 'You can only say you are on your way before you have arrived.' : 'Already arrived or started.', 409, 'wrong_state')
       await tx.bookingAssignment.update({ where: { id: a.id }, data: { status: action } })
-      return { ok: { progress: action }, audits: [[`booking.arrival.${action}`, { assignmentId: a.id }]] }
+      return { ok: { progress: action }, person: a.professional.name, audits: [[`booking.arrival.${action}`, { assignmentId: a.id }]] }
     }
 
     // verify: the customer's code
@@ -166,7 +167,7 @@ export async function partnerArrive(partnerId: string, bookingId: string, action
       if (!canTransitionAssignment('arrived', 'started', 'system')) return err('Not allowed', 403, 'wrong_state')
       await tx.arrivalPass.update({ where: { id: pass.id }, data: { status: 'used', usedAt: now, usedBy: 'code' } })
       await tx.bookingAssignment.update({ where: { id: a.id }, data: { status: 'started' } })
-      return { ok: { progress: 'started' }, audits: [['booking.arrival.started', { assignmentId: a.id, passId: pass.id, by: 'code' }]] }
+      return { ok: { progress: 'started' }, person: a.professional.name, audits: [['booking.arrival.started', { assignmentId: a.id, passId: pass.id, by: 'code' }]] }
     }
     switch (verdict.reason) {
       case 'locked': return err('This arrival code is locked. ALLIO has been alerted and will call the customer.', 423, 'locked', { attemptsLeft: 0 })
@@ -195,6 +196,7 @@ export async function partnerArrive(partnerId: string, bookingId: string, action
     e.concernId = result.concernId
     throw e
   }
+  await postSystem(b.id, result.ok.progress, result.person)
   return { progress: result.ok.progress }
 }
 
@@ -231,6 +233,7 @@ export async function staffArrival(staffId: string, bookingId: string, action: s
     await tx.bookingAssignment.update({ where: { id: a.id }, data: { status: 'started' } })
   })
   await audit(staffId, action === 'reissue' ? 'booking.arrival.reissue' : 'booking.arrival.support_confirm', b.id, { reason })
+  if (action === 'confirm') await postSystem(b.id, 'started')
 }
 
 // ---------------------------------------------------------------------------

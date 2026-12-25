@@ -7,6 +7,9 @@ import AdminNavbar from '@/components/AdminNavbar'
 import BookingActions from '@/components/booking/BookingActions'
 import ConcernResolve from '@/components/booking/ConcernResolve'
 import NameProfessional from '@/components/booking/NameProfessional'
+import { PartnerMessages, StaffMessages } from '@/components/booking/MessagesPanel'
+import { unreadFor } from '@/lib/messages-server'
+import { messagesOn } from '@/lib/messages-post'
 import ArrivalControls from '@/components/booking/ArrivalControls'
 import { concernKind } from '@/lib/aftercare'
 import { claimWindowOpen } from '@/lib/refunds-server'
@@ -67,6 +70,10 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
     isPartner ? Promise.resolve(0) : prisma.refund.count({ where: { status: { in: ['pending_approval', 'failed'] } } }),
     isPartner ? Promise.resolve(0) : prisma.bookingConcern.count({ where: { status: 'open' } }),
   ])
+
+  // Private Services bookings that have been paid have messages.
+  const hasThread = (b: { unit: string; paidAt: Date | null }) => messagesOn() && b.unit === 'session' && !!b.paidAt
+  const unread = isPartner ? await unreadFor(userId, 'partner', bookings.filter(hasThread).map((b) => b.id)).catch(() => ({}) as Record<string, number>) : {}
 
   return (
     <div style={{ background: '#f4f0e8', minHeight: '100vh' }}>
@@ -171,6 +178,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
                       </p>
                     )}
                     {isPartner && b.unit === 'session' && b.status === 'confirmed' && arrivalOpen(b.endDate) && <ArrivalControls bookingId={b.id} />}
+                    {hasThread(b) && (isPartner ? <PartnerMessages bookingId={b.id} unread={unread[b.id] ?? 0} /> : <StaffMessages bookingId={b.id} />)}
                     {b.unit === 'session' && ['requested', 'pending_payment', 'confirmed'].includes(b.status) && !hasEnded(b.endDate) &&
                       (isPartner ? (
                         <NameProfessional bookingId={b.id} professionals={myPeople} />
@@ -206,7 +214,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
                       b.concerns?.map((c) => (
                         <div key={c.id} data-concern={c.id} className="mt-3 p-3" style={{ background: c.status === 'open' ? 'rgba(138,59,46,0.06)' : 'transparent', border: `1px solid ${c.status === 'open' ? 'rgba(138,59,46,0.35)' : '#d6cfbf'}` }}>
                           <p className="text-xs tracking-[0.12em] uppercase" style={{ color: c.status === 'open' ? (concernKind(c.kind)?.urgent ? '#8a3b2e' : '#7a5c24') : '#2f6b45', fontFamily: 'var(--font-inter)' }}>
-                            {c.status === 'open' ? `${concernKind(c.kind)?.urgent ? 'Urgent · ' : ''}Guest concern` : 'Resolved'} · {concernKind(c.kind)?.label ?? c.kind} · {fmt(c.createdAt)}
+                            {c.status === 'open' ? `${concernKind(c.kind)?.urgent ? 'Urgent · ' : ''}${c.userId === b.userId ? 'Guest' : 'Partner'} concern` : 'Resolved'} · {concernKind(c.kind)?.label ?? c.kind} · {fmt(c.createdAt)}
                           </p>
                           <p className="text-sm mt-1" style={{ color: '#14130f', fontFamily: 'var(--font-inter)' }}>
                             “{c.message}”

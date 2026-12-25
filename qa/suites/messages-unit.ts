@@ -16,7 +16,7 @@ type Lib = {
   cleanPin: (lat: unknown, lng: unknown) => { ok: true; lat: number; lng: number } | { ok: false; error: string }
   mapLink: (lat: number, lng: number) => string
   systemLine: (event: string, name?: string) => string | null
-  shouldEmail: (r: { lastReadAt: Date | null; notifiedAt: Date | null }) => boolean
+  shouldEmail: (r: { lastReadAt: Date | null; notifiedAt: Date | null; sentAt: Date }) => boolean
   messageEmail: (a: { reference: string; from: string; to: string }) => { subject: string; preheader: string; intro: string }
   keepUntil: (endDate: Date) => Date
 }
@@ -56,9 +56,10 @@ async function main() {
   check('alarms never appear in the thread', ['mismatch', 'locked', 'reissue', 'concern', 'nonsense'].every((e) => L.systemLine(e, 'Amaka Obi') === null))
 
   console.log('5. Emails')
-  check('first unread message: email', L.shouldEmail({ lastReadAt: null, notifiedAt: null }))
-  check('already told, not read since: no second email', !L.shouldEmail({ lastReadAt: null, notifiedAt: h(0) }) && !L.shouldEmail({ lastReadAt: h(-1), notifiedAt: h(0) }))
-  check('read since the last email: tell them again', L.shouldEmail({ lastReadAt: h(1), notifiedAt: h(0) }))
+  check('first unread message: email', L.shouldEmail({ lastReadAt: null, notifiedAt: null, sentAt: h(0) }))
+  check('already told, not read since: no second email', !L.shouldEmail({ lastReadAt: null, notifiedAt: h(0), sentAt: h(1) }) && !L.shouldEmail({ lastReadAt: h(-1), notifiedAt: h(0), sentAt: h(1) }))
+  check('read since the last email: tell them again', L.shouldEmail({ lastReadAt: h(1), notifiedAt: h(0), sentAt: h(2) }))
+  check('they are reading along: no email', !L.shouldEmail({ lastReadAt: h(3), notifiedAt: null, sentAt: h(2) }))
   const m = L.messageEmail({ reference: 'ALO-ABC123', from: 'Amaka Kitchen', to: 'Cora' })
   check('the email names the booking and the sender', m.subject.includes('ALO-ABC123') && m.intro.includes('Amaka Kitchen'))
   check('and says the message itself is on ALLIO', /sign in/i.test(m.intro))

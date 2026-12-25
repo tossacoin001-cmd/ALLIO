@@ -1,6 +1,7 @@
 import { newBookingReference } from '@/lib/brand'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { postSystem } from '@/lib/messages-post'
 import { sendEmail } from '@/lib/email'
 import { getAppUrl } from '@/lib/utils'
 import { renderEmail, type Block } from '@/lib/notify/layout'
@@ -135,6 +136,7 @@ export async function applyPayment(trx: PaystackTransaction): Promise<ConfirmRes
   })
   if (result.outcome === 'confirmed' && result.bookingId) {
     await schedulePayout(result.bookingId).catch((e) => console.error('Payout scheduling failed:', e))
+    await postSystem(result.bookingId, 'paid')
     await emailConfirmed(result.bookingId).catch((e) => console.error('Booking emails failed:', e))
   }
   if ((result.outcome === 'needs_refund' || result.outcome === 'mismatch') && result.bookingId) await emailRefundNeeded(result.bookingId).catch((e) => console.error('Refund alert failed:', e))

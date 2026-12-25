@@ -21,7 +21,7 @@ const sections = [
   },
   {
     heading: '4. Data Retention',
-    body: `We retain enquiry and account information for as long as needed to provide our services and meet legal obligations, and delete it on request where we are not required to retain it.`,
+    body: `We retain enquiry and account information for as long as needed to provide our services and meet legal obligations, and delete it on request where we are not required to retain it. Messages and any location you choose to share in a Private Services booking can be read by you and the partner on that booking. ALLIO staff open them only for a recorded reason, such as a report. They are deleted 12 months after the booking ends, or once an open concern about it is closed.`,
   },
   {
     heading: '5. Your Rights',

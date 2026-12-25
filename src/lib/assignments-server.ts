@@ -2,6 +2,7 @@
 // who is on site. The rules live in lib/assignments.ts.
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { postSystem } from '@/lib/messages-post'
 import { audit } from '@/lib/admin-auth'
 import { badgeChecks, type ProfessionalFacts } from '@/lib/professionals'
 import { businessRegistrationChecked, ProfessionalError } from '@/lib/professionals-server'
@@ -88,6 +89,7 @@ export async function proposeAssignment(partnerId: string, bookingId: string, pr
     return { row, approval, professionalName: pro.name }
   })
   await audit(partnerId, result.approval ? 'booking.assignment.propose' : 'booking.assignment.confirm', bookingId, { professionalId, assignmentId: result.row.id })
+  await postSystem(bookingId, result.approval ? 'change_proposed' : 'named', result.professionalName)
   return result
 }
 
@@ -98,6 +100,7 @@ export async function withdrawProposal(partnerId: string, bookingId: string) {
   if (!canTransitionAssignment('proposed', 'cancelled', 'partner')) throw new AssignmentError('Not allowed', 403)
   await prisma.bookingAssignment.update({ where: { id: pending.id }, data: { status: 'cancelled', decidedById: partnerId, decidedAt: new Date(), reason: 'Withdrawn by the partner' } })
   await audit(partnerId, 'booking.assignment.withdraw', bookingId, { assignmentId: pending.id })
+  await postSystem(bookingId, 'change_withdrawn')
 }
 
 async function loadCustomerBooking(customerId: string, reference: string, db: Tx = prisma) {
@@ -135,6 +138,7 @@ export async function decideAssignment(customerId: string, reference: string, de
     return { booking, pending, decision }
   })
   await audit(customerId, outcome.decision === 'approve' ? 'booking.assignment.approved' : 'booking.assignment.declined', outcome.booking.id, { assignmentId: outcome.pending.id, reason: reason || undefined })
+  await postSystem(outcome.booking.id, outcome.decision === 'approve' ? 'change_approved' : 'change_declined', outcome.pending.professional.name)
   return outcome
 }
 

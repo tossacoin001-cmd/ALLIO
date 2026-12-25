@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { postSystem } from '@/lib/messages-post'
 import { getAppUrl } from '@/lib/utils'
 import { lagosToday, naira, refundShare, toDate, toDay, POLICY_TEXT } from '@/lib/booking'
 import { expireUnansweredRequests, loadForEmail, send, summary } from '@/lib/bookings-server'
@@ -123,6 +124,7 @@ export async function cancelByGuest(bookingId: string, userId: string) {
     return { refund: q.refund, keptStay: money(Number(b.base) - q.stay) }
   })
   await adjustPayoutForCancellation(bookingId, result.keptStay).catch((e) => console.error('Payout adjust failed:', e))
+  await postSystem(bookingId, 'cancelled')
   await emailCancelled(bookingId, result.refund, 'guest').catch((e) => console.error('Cancel emails failed:', e))
   return result.refund
 }
@@ -144,6 +146,7 @@ export async function cancelByStaff(bookingId: string, actor: { userId: string; 
     return amount
   })
   await adjustPayoutForCancellation(bookingId, 0).catch((e) => console.error('Payout adjust failed:', e))
+  await postSystem(bookingId, 'cancelled')
   await emailCancelled(bookingId, refund, actor.role === 'partner' ? 'partner' : 'ALLIO team').catch((e) => console.error('Cancel emails failed:', e))
   return refund
 }

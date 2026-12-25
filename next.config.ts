@@ -3,12 +3,13 @@ import type { NextConfig } from 'next'
 // Sent on every response: no other site may frame Lux Catalog (protects the
 // admin panel and checkout from clickjacking), browsers must not guess file
 // types, full URLs are not leaked to other sites, and powerful browser
-// features are switched off since the site never uses them.
+// features are switched off since the site never uses them. Location is allowed
+// for our own pages only: a person can share a pin in a booking's messages.
 const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()' },
 ]
 
 // Pages and responses that must never appear in search results: accounts,
